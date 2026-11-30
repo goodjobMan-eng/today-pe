@@ -115,6 +115,17 @@ async function main() {
     add.forEach(v => { if (!cur.includes(v)) cur.push(v); });
     o.playModes = JSON.stringify(cur);
   });
+  // imports/playmode_remove.json: 놀이 방식에서 뺀다. 예: {"ids": {"pe-00123": ["기본기 훈련"]}}
+  // 2026-12-01 교수님 결정: 기본기 훈련은 게임이나 도구(콘·링·후프 등)를 써서 연습하는 것 위주로
+  const pmRm = (await readJson(new URL("../imports/playmode_remove.json", import.meta.url), {})).ids || {};
+  rows.forEach(o => {
+    const rm = pmRm[String(o.id).trim()];
+    if (!rm || !rm.length) return;
+    let cur = [];
+    const raw = String(o.playModes || "").trim();
+    try { cur = raw.startsWith("[") ? JSON.parse(raw) : raw.split(",").map(x => x.trim()).filter(Boolean); } catch (e) { cur = []; }
+    o.playModes = JSON.stringify(cur.filter(v => !rm.includes(v)));
+  });
   // 시트가 '-'로 시작하는 영상 ID를 수식으로 읽어 #NAME? 이 되는 경우: youtubeUrl에서 ID를 다시 꺼낸다
   rows.forEach(o => {
     if (/^[A-Za-z0-9_-]{11}$/.test(String(o.videoId || "").trim())) return;
