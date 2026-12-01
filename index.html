@@ -1304,6 +1304,11 @@
     .tool-btn.done-btn.on { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
     .btn-install { margin-right: 6px; }
     @media (max-width: 640px) { .btn-install { display: none !important; } }
+    .list-banner { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .list-banner h2 { font-size: 16px; font-weight: 800; color: #134e4a; }
+    .list-banner p { font-size: 12.5px; color: #115e59; margin-top: 2px; }
+    .list-bridge { margin: 18px 0 6px; text-align: center; }
+    .list-bridge button { width: 100%; max-width: 560px; height: 48px; border-radius: var(--radius-md); border: none; background: #0f766e; color: #fff; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
     .site-intro { font-size: 13.5px; color: var(--text-secondary); margin: 0 0 8px; font-weight: 600; }
     .today-picks { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 14px; }
     .today-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -1465,6 +1470,7 @@
 
     <div class="active-filters" id="activeFilters" hidden></div>
     <section class="today-picks" id="todayPicks" hidden></section>
+    <section class="list-banner" id="listBanner" hidden></section>
 
     <div class="saved-tools" id="savedTools" hidden>
       <p class="saved-tools-note" id="savedToolsNote"></p>
@@ -1480,6 +1486,7 @@
     <div class="load-more-wrap" id="loadMoreWrap" style="display:none;">
       <button type="button" class="btn-load-more" id="btnLoadMore" onclick="loadMoreItems()"></button>
     </div>
+    <div class="list-bridge" id="listBridge" hidden></div>
     <div class="propose-bottom"><button type="button" class="btn-propose" id="btnProposeBottom" onclick="openAddActivityModal()">새 체육 수업 제안 신청</button></div>
   </main>
 </div>
@@ -3123,7 +3130,32 @@
   let showSavedOnly = false;
   let showMonthOnly = false; // 이달의 인기 수업만 보기
   let sharedList = null; // ?list= 로 받은 수업 묶음(내 저장에 넣지 않고 보기만)
-  function clearSharedList() { sharedList = null; setUrlParam("list", null); resetPageAndRender(); }
+  let sharedListTitle = "";
+  function clearSharedList() { sharedList = null; sharedListTitle = ""; setUrlParam("list", null); setUrlParam("title", null); resetPageAndRender(); }
+  const LIST_I18N = {
+    ko: { def: "추천 수업 묶음", sub: n => `선생님이 골라 공유한 수업 ${n}개예요. 카드를 누르면 규칙·영상·수업 화면을 볼 수 있어요.`, keep: "＋ 내 저장에 모두 담기", kept: "내 저장에 담았어요.", more: "🔍 전체 1만여 개에서 더 찾아보기 →" },
+    en: { def: "Shared lesson list", sub: n => `${n} lessons picked by a teacher. Tap a card for rules, video and class screen.`, keep: "+ Save all", kept: "Saved to your list.", more: "🔍 Browse all 10,000+ lessons →" },
+    ja: { def: "おすすめ授業セット", sub: n => `先生が選んだ授業${n}件です。カードを押すとルール・動画・授業画面が見られます。`, keep: "＋ まとめて保存", kept: "保存しました。", more: "🔍 1万件以上から探す →" }
+  };
+  function listT() { return LIST_I18N[currentLang] || LIST_I18N.ko; }
+  function keepSharedList() {
+    if (!sharedList) return;
+    sharedList.forEach(id => savedSet.add(id));
+    safeSetStorage(SAVED_KEY, JSON.stringify(Array.from(savedSet)));
+    showToast(listT().kept);
+    renderActivities();
+  }
+  function renderListBanner() {
+    const b = document.getElementById("listBanner"), g = document.getElementById("listBridge");
+    if (!b || !g) return;
+    if (!sharedList) { b.hidden = true; g.hidden = true; b.innerHTML = ""; g.innerHTML = ""; return; }
+    const t = listT();
+    const allSaved = sharedList.every(id => savedSet.has(id));
+    b.hidden = false; g.hidden = false;
+    b.innerHTML = `<div><h2>📦 ${escapeHtml(sharedListTitle || t.def)}</h2><p>${escapeHtml(t.sub(sharedList.length))}</p></div>
+      ${allSaved ? "" : `<button type="button" class="btn-recommend" onclick="keepSharedList()">${t.keep}</button>`}`;
+    g.innerHTML = `<button type="button" onclick="clearSharedList()">${t.more}</button>`;
+  }
   let showRecentOnly = false; // 최근 본 수업만 보기 (이 기기 브라우저에만 기록)
   const RECENT_KEY = "pe_hub_recent_v1";
   let recentIds = [];
@@ -3949,7 +3981,7 @@
     if (listParam) {
       const known = new Set(activities.map(a => a.id));
       const ids = unpackSavedIds(listParam).filter(x => known.has(x)).slice(0, 40);
-      if (ids.length) { sharedList = ids; visibleLimit = 36; renderActivities(); return; }
+      if (ids.length) { sharedList = ids; sharedListTitle = String(params.get("title") || "").slice(0, 60); visibleLimit = 36; renderActivities(); return; }
       setUrlParam("list", null);
     }
     const savedParam = params.get("saved");
@@ -4276,12 +4308,24 @@
     if (first) list.sort((a, b) => (b.k === first) - (a.k === first));
     return list;
   }
+  let _visits = null;
+  function visitCountForIntro() {
+    if (_visits !== null) return _visits;
+    try {
+      const k = "pe_hub_visits_v1", today = String(kstDayKey());
+      const v = JSON.parse(localStorage.getItem(k) || "{}");
+      if (v.d !== today) { v.n = (v.n || 0) + 1; v.d = today; localStorage.setItem(k, JSON.stringify(v)); }
+      _visits = v.n || 1;
+    } catch (e) { _visits = 1; }
+    return _visits;
+  }
   function renderPresets() {
     const x = xui();
     const row = document.getElementById("presetRow");
     if (!row) return;
     row.setAttribute("aria-label", x.presetLabel);
     const intro = document.getElementById("siteIntro");
+    if (intro) intro.hidden = visitCountForIntro() > 3;
     if (intro) intro.textContent = ({ ko: "비 오는 날·준비물 없을 때·10분 남을 때, 오늘 할 체육을 10초 만에 고르세요.",
       en: "Rainy day, no equipment, 10 minutes left? Find today's PE lesson in seconds.",
       ja: "雨の日・用具なし・10分あまった時、今日の体育をすぐに選べます。" })[currentLang] || "";
@@ -4800,7 +4844,7 @@
     showSavedOnly = false;
     showMonthOnly = false;
     showRecentOnly = false;
-    if (sharedList) { sharedList = null; setUrlParam("list", null); }
+    if (sharedList) { sharedList = null; sharedListTitle = ""; setUrlParam("list", null); setUrlParam("title", null); }
     selectedCountry = "전체 국가";
     selectedCurriculum = "전체";
     selectedPlayModes = new Set();
@@ -5037,6 +5081,7 @@
     renderActiveFilters(filtered.length);
     renderTodayPicks(!rawQuery && !showSavedOnly && !showMonthOnly && !showRecentOnly && !sharedList && getActiveFilterList().length === 0);
     renderRecentPick();
+    renderListBanner();
     lastFiltered = filtered;
     renderPresets();
     renderMonthPick();
