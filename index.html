@@ -3,7 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>오늘 체육 뭐 하지?</title>
+  <title>오늘 체육 뭐 하지? — 초등 체육 수업 1만 개, 상황별로 바로 찾기</title>
+  <meta name="description" content="비 오는 날 교실 체육, 준비물 없는 놀이, 10분 자투리 활동까지. 세계 초등 체육 수업 영상 1만여 개를 장소·준비물·학년·인원으로 골라 보고, 교실 TV에 규칙·타이머·점수판을 띄울 수 있는 무료 사이트입니다." />
+  <link rel="canonical" href="https://today-pe.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="오늘 체육 뭐 하지?" />
+  <meta property="og:title" content="오늘 체육 뭐 하지? — 초등 체육 수업 1만 개" />
+  <meta property="og:description" content="교실·강당·운동장, 준비물·학년·인원별로 오늘 할 체육 수업을 바로 찾고 교실 TV에 띄워 쓰세요." />
+  <meta property="og:url" content="https://today-pe.com/" />
+  <meta property="og:image" content="https://today-pe.com/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0f766e" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
   <style>
@@ -488,6 +500,9 @@
       padding: 0 2px;
       border-radius: 2px;
     }
+
+    .propose-bottom { display: none; margin: 20px 0 8px; text-align: center; }
+    .propose-bottom .btn-propose { width: 100%; height: 42px; background: var(--surface); color: var(--blue); border: 1px dashed #93c5fd; border-radius: var(--radius-sm); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
 
     .card-meta-table {
       border-top: 1px solid var(--border);
@@ -1116,10 +1131,20 @@
       .results-right .btn-propose { grid-column: 1 / -1; height: 38px; background: var(--surface); color: var(--blue); border: 1px dashed #93c5fd; font-size: 13px; }
       .cards-grid { grid-template-columns: 1fr; }
       .card { padding: 16px; }
-      .card-thumb { margin: -16px -16px 12px; }
+      /* 휴대폰: 썸네일을 왼쪽 작은 칸으로 — 한 화면에 수업이 두 배쯤 보이게 */
+      .card > div:first-child { display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: 12px; align-items: start; }
+      .card > div:first-child > * { grid-column: 1 / -1; }
+      .card-thumb { grid-column: 1 !important; grid-row: 1 / span 2; margin: 0 0 10px; border-radius: var(--radius-md); }
+      .card-thumb ~ .card-header, .card-thumb ~ .card-title { grid-column: 2 !important; }
+      .card-thumb ~ .card-header { flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 4px; }
+      .card-thumb ~ .card-title { margin-bottom: 8px; }
+      .card-thumb ~ .card-header .card-cats .cat-tag:nth-child(n+3) { display: none; }
       .card-title { font-size: 15.5px; }
       .card-desc { font-size: 13.5px; }
-      .card-meta-table { grid-template-columns: 1fr; gap: 5px; }
+      .card-meta-table { grid-template-columns: auto auto auto; gap: 5px 10px; padding: 8px 0; margin-bottom: 10px; font-size: 12px; }
+      .card-meta-table .meta-item:first-child { grid-column: 1 / -1; }
+      .results-right .btn-propose { display: none; }
+      .propose-bottom { display: block; }
       .card-rating { font-size: 11.5px; }
       .btn-view { flex: 1 1 auto; }
       .toast { left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); text-align: center; }
@@ -1235,6 +1260,53 @@
       .pack-item-rules { display: block; }
       .pack-min input { border: none; }
     }
+    /* ---------- 수업 화면(교실 TV·전자칠판용) ---------- */
+    .cls { position: fixed; inset: 0; z-index: 1900; background: #0b1220; color: #f8fafc; display: none; flex-direction: column; }
+    .cls.open { display: flex; }
+    .cls-top { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-bottom: 1px solid #1f2a3d; }
+    .cls-top .cls-title { flex: 1; font-size: clamp(20px, 2.6vw, 40px); font-weight: 800; line-height: 1.25; }
+    .cls-btn { background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 10px; padding: 8px 14px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .cls-btn:hover { background: #273449; }
+    .cls-btn.on { background: #f59e0b; border-color: #f59e0b; color: #111827; }
+    .cls-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 30%); gap: 20px; padding: 20px; overflow: hidden; }
+    .cls-rules { overflow-y: auto; font-size: calc(var(--cls-fs, 30px)); line-height: 1.5; padding-right: 8px; }
+    .cls-rules ol { list-style: none; counter-reset: r; }
+    .cls-rules li { counter-increment: r; position: relative; padding-left: 1.7em; margin-bottom: .55em; }
+    .cls-rules li::before { content: counter(r); position: absolute; left: 0; top: .12em; width: 1.25em; height: 1.25em; border-radius: 50%; background: #f59e0b; color: #111827; font-size: .8em; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .cls-meta { margin-top: .6em; font-size: .62em; color: #cbd5e1; }
+    .cls-side { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; }
+    .cls-box { background: #111a2e; border: 1px solid #1f2a3d; border-radius: 16px; padding: 16px; }
+    .cls-box h4 { font-size: 14px; color: #94a3b8; font-weight: 700; margin-bottom: 8px; }
+    .cls-time { font-size: clamp(56px, 8vw, 120px); font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; line-height: 1.05; }
+    .cls-time.end { color: #f87171; animation: clsBlink 1s steps(2) infinite; }
+    @keyframes clsBlink { 50% { opacity: .25; } }
+    .cls-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+    .cls-score { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+    .cls-team { border-radius: 12px; padding: 10px 6px; }
+    .cls-team.a { background: #1d4ed8; } .cls-team.b { background: #b91c1c; }
+    .cls-team .n { font-size: clamp(44px, 5vw, 80px); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .cls-team .cls-btn { background: rgba(255,255,255,.15); border-color: transparent; padding: 6px 12px; }
+    @media (max-width: 800px) {
+      .cls-body { display: block; overflow-y: auto; }
+      .cls-side { margin-top: 20px; overflow: visible; }
+      .cls-rules { overflow: visible; --cls-fs: 21px !important; }
+      .cls-top { flex-wrap: wrap; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); }
+      .cls-top .cls-title { flex-basis: 100%; order: -1; }
+    }
+    @media (prefers-reduced-motion: reduce) { .cls-time.end { animation: none; } }
+    /* ---------- 오늘의 체육: 날마다 바뀌는 추천 3개 (필터·검색 없을 때만) ---------- */
+    .today-picks { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 14px; }
+    .today-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .today-head h2 { font-size: 15.5px; font-weight: 800; }
+    .today-head span { font-size: 12.5px; color: var(--text-muted); }
+    .today-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .today-item { display: flex; gap: 10px; align-items: flex-start; text-align: left; background: var(--surface-subtle); border: 1px solid transparent; border-radius: var(--radius-md); padding: 8px; cursor: pointer; font: inherit; color: inherit; }
+    .today-item:hover { border-color: var(--border-strong); }
+    .today-item img { width: 96px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; flex-shrink: 0; background: var(--border); }
+    .today-item .tw { min-width: 0; }
+    .today-item .tl { font-size: 11.5px; font-weight: 700; color: #0f766e; }
+    .today-item .tt { font-size: 13.5px; font-weight: 700; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    @media (max-width: 1023px) { .today-list { grid-template-columns: 1fr; gap: 6px; } .today-item { padding: 6px; } .today-item img { width: 84px; } .today-picks { padding: 12px; } }
   </style>
 </head>
 <body>
@@ -1357,6 +1429,7 @@
   </aside>
 
   <main class="results-col">
+    <div class="preset-row" id="presetRow" role="group"></div>
     <div class="popular-row">
       <span class="popular-label" id="popularLabelText">추천 검색어</span>
       <span id="rankPickWrap" hidden></span>
@@ -1378,10 +1451,12 @@
     </div>
 
     <div class="active-filters" id="activeFilters" hidden></div>
+    <section class="today-picks" id="todayPicks" hidden></section>
 
     <div class="saved-tools" id="savedTools" hidden>
       <p class="saved-tools-note" id="savedToolsNote"></p>
       <div class="saved-tools-btns">
+        <button type="button" class="tool-btn" id="btnSavedText" onclick="copySavedText()"></button>
         <button type="button" class="tool-btn" id="btnSavedLink" onclick="copySavedLink()"></button>
         <button type="button" class="tool-btn" id="btnSavedFile" onclick="downloadSavedList()"></button>
       </div>
@@ -1392,6 +1467,7 @@
     <div class="load-more-wrap" id="loadMoreWrap" style="display:none;">
       <button type="button" class="btn-load-more" id="btnLoadMore" onclick="loadMoreItems()"></button>
     </div>
+    <div class="propose-bottom"><button type="button" class="btn-propose" id="btnProposeBottom" onclick="openAddActivityModal()">새 체육 수업 제안 신청</button></div>
   </main>
 </div>
 
@@ -3170,6 +3246,7 @@
     document.getElementById("modeBtnHave").textContent = ui.equipModeHave;
     document.getElementById("lblSpaceGrade").textContent = ui.lblSpaceGrade;
     document.getElementById("btnProposeText").textContent = ui.proposeBtn;
+    document.getElementById("btnProposeBottom").textContent = ui.proposeBtn;
 
     document.getElementById("modalInfoTitle").textContent = ui.modalInfoTitle;
     document.getElementById("modalRulesTitle").textContent = ui.modalRulesTitle;
@@ -3593,7 +3670,8 @@
   window.addEventListener("popstate", () => {
     if (_ignorePop > 0) { _ignorePop--; return; }
     const open = id => document.getElementById(id) && document.getElementById(id).classList.contains("open");
-    if (open("rankModal")) closeRankModal(true);
+    if (open("classScreen")) closeClassScreen(true);
+    else if (open("rankModal")) closeRankModal(true);
     else if (open("packModal")) closePackModal(true);
     else if (open("addActivityModal")) closeAddActivityModal(true);
     else if (open("detailModal")) closeDetailModal(true);
@@ -3626,7 +3704,8 @@
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
     const open = id => document.getElementById(id) && document.getElementById(id).classList.contains("open");
-    if (open("packModal")) closePackModal();
+    if (open("classScreen")) { if (!document.fullscreenElement) closeClassScreen(); }
+    else if (open("packModal")) closePackModal();
     else if (open("detailModal")) closeDetailModal();
     else closeFilterPanel();
   });
@@ -3718,7 +3797,7 @@
       rankSeasonMode: { A: "작년 이맘때 반응이 많았던 수업이에요.", B: "최근 한 달 반응에 이맘때 어울림을 더했어요.", C: "아직 기록이 쌓이는 중이라 이맘때 어울리는 수업을 골랐어요. 1년 뒤부터는 작년 이맘때 반응으로 골라요." },
       rankWhy: { e: ["", "겨울·전통놀이", "설날·전통놀이", "새 학기 친해지기", "봄 달리기·줄넘기", "운동회", "여름 물놀이", "장마철·물놀이", "여름 놀이", "2학기 친해지기", "가을 운동회", "실내 뉴스포츠", "겨울·연말"],
         s: ["", "겨울 실내", "겨울 실내", "몸풀기", "봄 운동장", "봄 운동장", "초여름 운동장", "장마철 실내", "한여름 실내", "가을 운동장", "가을 운동장", "늦가을 실내", "겨울 실내"] },
-      presets: { rain: "비 오는 날 교실", none: "준비물 없이", short: "10분 자투리", ice: "학기 초 친해지기", low: "저학년", field: "운동장에서 다 같이" },
+      presets: { warm: "❄️ 추운 날 몸 데우기", rain: "비 오는 날 교실", none: "준비물 없이", short: "10분 자투리", ice: "학기 초 친해지기", low: "저학년", field: "운동장에서 다 같이" },
       packTitle: "수업 꾸러미", packSharedTitle: "받은 수업 꾸러미",
       packSub: "활동을 이어 붙여 한 차시를 만들어요. 분을 고치면 합계가 바뀌어요.",
       packSharedSub: "다른 선생님이 보낸 꾸러미예요. 내 꾸러미로 담아 고칠 수 있어요.",
@@ -3755,7 +3834,7 @@
       rankSeasonMode: { A: "Lessons teachers reacted to most around this time last year.", B: "Last month's reactions plus seasonal fit.", C: "Records are still building, so these suit this time of year. From next year, last year's reactions will decide." },
       rankWhy: { e: ["", "Winter & traditional games", "New Year traditional games", "New-term icebreakers", "Spring running & rope", "Sports day", "Summer water play", "Rainy-season & water play", "Summer games", "New-term icebreakers", "Autumn sports day", "Indoor new sports", "Winter & holidays"],
         s: ["", "Winter indoors", "Winter indoors", "Warm-ups", "Spring outdoors", "Spring outdoors", "Early-summer outdoors", "Rainy-day indoors", "Midsummer indoors", "Autumn outdoors", "Autumn outdoors", "Late-autumn indoors", "Winter indoors"] },
-      presets: { rain: "Rainy day indoors", none: "No equipment", short: "10-min filler", ice: "Back-to-school icebreakers", low: "Grades 1–2", field: "Whole class outdoors" },
+      presets: { warm: "❄️ Cold-day warm-ups", rain: "Rainy day indoors", none: "No equipment", short: "10-min filler", ice: "Back-to-school icebreakers", low: "Grades 1–2", field: "Whole class outdoors" },
       packTitle: "Lesson plan", packSharedTitle: "Shared lesson plan",
       packSub: "Chain activities into one lesson. Edit the minutes to change the total.",
       packSharedSub: "A teacher shared this plan. Add it to your own plan to edit it.",
@@ -3791,7 +3870,7 @@
       rankSeasonMode: { A: "昨年の今ごろ反応が多かった授業です。", B: "最近1か月の反応に季節の合い具合を加えました。", C: "記録を集めている途中なので、今の時期に合う授業を選びました。1年後からは昨年の今ごろの反応で選びます。" },
       rankWhy: { e: ["", "冬・伝承遊び", "正月・伝承遊び", "新学期の仲間づくり", "春のかけっこ・なわとび", "運動会", "夏の水遊び", "梅雨・水遊び", "夏の遊び", "2学期の仲間づくり", "秋の運動会", "室内ニュースポーツ", "冬・年末"],
         s: ["", "冬の室内", "冬の室内", "体ほぐし", "春の運動場", "春の運動場", "初夏の運動場", "梅雨の室内", "真夏の室内", "秋の運動場", "秋の運動場", "晩秋の室内", "冬の室内"] },
-      presets: { rain: "雨の日・教室", none: "用具なし", short: "10分すきま時間", ice: "学期はじめの仲間づくり", low: "低学年", field: "運動場で全員で" },
+      presets: { warm: "❄️ 寒い日のウォームアップ", rain: "雨の日・教室", none: "用具なし", short: "10分すきま時間", ice: "学期はじめの仲間づくり", low: "低学年", field: "運動場で全員で" },
       packTitle: "授業セット", packSharedTitle: "共有された授業セット",
       packSub: "活動をつないで1時間の授業にします。分を直すと合計が変わります。",
       packSharedSub: "他の先生が共有したセットです。自分のセットに追加して編集できます。",
@@ -3850,12 +3929,129 @@
     if (act) shareLink(shareUrlFor(id), getLocalizedField(act, "title"));
   }
 
+  // ---------- 수업 화면 (교실 TV·전자칠판) ----------
+  // 상세 창의 「수업 화면」: 규칙을 크게 띄우고, 타이머·두 팀 점수판을 함께 쓴다. 서버 없이 이 화면 안에서만 동작
+  const CLS_I18N = {
+    ko: { open: "📺 수업 화면", close: "닫기 ✕", full: "전체 화면", timer: "타이머", score: "점수판", start: "시작", pause: "멈춤", reset: "처음으로",
+          scoreReset: "점수 지우기", teamA: "청팀", teamB: "홍팀", min: m => `${m}분`, equip: "준비물", place: "장소", src: "출처", orig: "원본 영상 보기" },
+    en: { open: "📺 Class screen", close: "Close ✕", full: "Full screen", timer: "Timer", score: "Score", start: "Start", pause: "Pause", reset: "Reset",
+          scoreReset: "Clear scores", teamA: "Blue", teamB: "Red", min: m => `${m} min`, equip: "Equipment", place: "Place", src: "Source", orig: "Watch the original" },
+    ja: { open: "📺 授業画面", close: "閉じる ✕", full: "全画面", timer: "タイマー", score: "得点板", start: "スタート", pause: "ストップ", reset: "リセット",
+          scoreReset: "得点をクリア", teamA: "青チーム", teamB: "赤チーム", min: m => `${m}分`, equip: "準備物", place: "場所", src: "出典", orig: "元の動画を見る" }
+  };
+  function clsT() { return CLS_I18N[currentLang] || CLS_I18N.ko; }
+  const cls = { total: 300, left: 300, timer: null, end: 0, a: 0, b: 0, fs: 30 };
+  try { const f = Number(localStorage.getItem("cls_fs")); if (f >= 18 && f <= 64) cls.fs = f; } catch (e) {}
+  function splitRules(text) {
+    const t = String(text || "").trim();
+    let parts = t.split(/\n+/).map(x => x.trim()).filter(Boolean);
+    if (parts.length < 2) parts = t.split(/\s(?=\d{1,2}\)\s)/).map(x => x.trim()).filter(Boolean);
+    return parts.map(x => x.replace(/^\d{1,2}[).]\s*/, ""));
+  }
+  function openClassScreen(id) {
+    const act = activities.find(a => a.id === id);
+    if (!act) return;
+    const c = clsT();
+    document.getElementById("clsTitle").textContent = getLocalizedField(act, "title");
+    const rules = splitRules(getLocalizedField(act, "rules"));
+    const place = act.place.map(p => tTerm("place", p)).join(", ");
+    document.getElementById("clsRules").innerHTML = `<ol>${rules.map(r => `<li>${escapeHtml(r)}</li>`).join("")}</ol>
+      <div class="cls-meta"><strong>${c.equip}</strong> ${escapeHtml(getLocalizedField(act, "equipmentDetail"))}<br><strong>${c.place}</strong> ${escapeHtml(place)}${act.channel ? `<br><strong>${c.src}</strong> ${escapeHtml(act.channel)} (YouTube)` : ""}${/^https:\/\/(www\.)?youtube\.com\/|^https:\/\/youtu\.be\//.test(act.youtubeUrl || "") ? ` · <a href="${escapeHtml(act.youtubeUrl)}" target="_blank" rel="noopener" style="color:#93c5fd">${c.orig} ↗</a>` : ""}</div>`;
+    document.getElementById("clsTimerLabel").textContent = c.timer;
+    document.getElementById("clsScoreLabel").textContent = c.score;
+    document.getElementById("clsTeamA").textContent = c.teamA;
+    document.getElementById("clsTeamB").textContent = c.teamB;
+    document.getElementById("clsResetBtn").textContent = c.reset;
+    document.getElementById("clsScoreReset").textContent = c.scoreReset;
+    document.getElementById("clsCloseBtn").textContent = c.close;
+    const fb = document.getElementById("clsFullBtn");
+    fb.textContent = c.full;
+    fb.hidden = !document.documentElement.requestFullscreen;
+    document.getElementById("clsPresets").innerHTML = [1, 3, 5, 10, 15].map(m =>
+      `<button type="button" class="cls-btn" onclick="clsSet(${m * 60})">${c.min(m)}</button>`).join("");
+    clsApplyFont();
+    clsDraw();
+    const el = document.getElementById("classScreen");
+    if (!el.classList.contains("open")) pushOverlay("class");
+    el.classList.add("open");
+    document.body.style.overflow = "hidden";
+    document.getElementById("clsCloseBtn").focus({ preventScroll: true });
+  }
+  function closeClassScreen(fromBack) {
+    const el = document.getElementById("classScreen");
+    if (!el.classList.contains("open")) return;
+    el.classList.remove("open");
+    document.body.style.overflow = "";
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    if (fromBack !== true) popOverlayHistory("class");
+  }
+  function clsFullscreen() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.getElementById("classScreen").requestFullscreen();
+    } catch (e) {}
+  }
+  function clsApplyFont() { document.getElementById("clsRules").style.setProperty("--cls-fs", cls.fs + "px"); }
+  function clsFont(d) {
+    cls.fs = Math.max(18, Math.min(64, cls.fs + d * 4));
+    try { localStorage.setItem("cls_fs", String(cls.fs)); } catch (e) {}
+    clsApplyFont();
+  }
+  function clsFmt(sec) { sec = Math.max(0, Math.ceil(sec)); return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); }
+  function clsDraw() {
+    const t = document.getElementById("clsTime");
+    t.textContent = clsFmt(cls.left);
+    t.classList.toggle("end", cls.left <= 0);
+    const b = document.getElementById("clsStartBtn");
+    b.textContent = cls.timer ? clsT().pause : clsT().start;
+    b.classList.toggle("on", !cls.timer);
+  }
+  function clsBeep() {
+    try {
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      const ctx = new A();
+      [0, 0.35, 0.7].forEach(t0 => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.25, ctx.currentTime + t0); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t0 + 0.3);
+        o.start(ctx.currentTime + t0); o.stop(ctx.currentTime + t0 + 0.3);
+      });
+      setTimeout(() => ctx.close(), 1500);
+    } catch (e) {}
+  }
+  function clsStop() { if (cls.timer) { clearInterval(cls.timer); cls.timer = null; } }
+  function clsToggle() {
+    if (cls.timer) { cls.left = Math.max(0, (cls.end - Date.now()) / 1000); clsStop(); clsDraw(); return; }
+    if (cls.left <= 0) cls.left = cls.total;
+    cls.end = Date.now() + cls.left * 1000;
+    cls.timer = setInterval(() => {
+      cls.left = (cls.end - Date.now()) / 1000;
+      if (cls.left <= 0) { cls.left = 0; clsStop(); clsBeep(); }
+      clsDraw();
+    }, 250);
+    clsDraw();
+  }
+  function clsSet(sec) { clsStop(); cls.total = cls.left = sec; clsDraw(); }
+  function clsReset() { clsStop(); cls.left = cls.total; clsDraw(); }
+  function clsScore(team, d) {
+    if (team === "A") cls.a = Math.max(0, cls.a + d);
+    else if (team === "B") cls.b = Math.max(0, cls.b + d);
+    else { cls.a = 0; cls.b = 0; }
+    document.getElementById("clsScoreA").textContent = cls.a;
+    document.getElementById("clsScoreB").textContent = cls.b;
+  }
+  document.addEventListener("keydown", e => {
+    if (!document.getElementById("classScreen").classList.contains("open")) return;
+    if (e.key === " " && !/^(BUTTON|INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); clsToggle(); }
+  });
+
   // ---------- 상세 화면 보조 영역 ----------
   let drawMode = false;
   function renderModalExtras(act) {
     const x = xui();
     const inPack = packHas(act.id);
     document.getElementById("modalTools").innerHTML = `
+      <button type="button" class="tool-btn cls-open" onclick="openClassScreen('${act.id}')">${clsT().open}</button>
       <button type="button" class="tool-btn" onclick="shareActivity('${act.id}')">${x.share}</button>
       ${drawMode ? `<button type="button" class="tool-btn draw" onclick="drawActivity()">${x.drawAgain}</button>` : ""}`;
     const bar = document.getElementById("modalSourceBar");
@@ -3974,12 +4170,22 @@
     { k: "field", apply: () => { selectedPlaces = new Set(["운동장"]); document.getElementById("sizeSelect").value = "학급 전체 (15~30명)"; },
       test: () => selectedPlaces.size === 1 && selectedPlaces.has("운동장") && document.getElementById("sizeSelect").value === "학급 전체 (15~30명)" }
   ];
+  // 계절에 맞는 바로가기를 앞에: 11~2월 「추운 날 몸 데우기」, 2~4월 「학기 초 친해지기」, 6~8월 「비 오는 날 교실」
+  PRESETS.unshift({ k: "warm", season: [11, 12, 1, 2], apply: () => { selectedStages = new Set(["도입·준비운동"]); selectedPlaces = new Set(["강당", "교실"]); },
+    test: () => selectedStages.size === 1 && selectedStages.has("도입·준비운동") && selectedPlaces.size === 2 && selectedPlaces.has("강당") && selectedPlaces.has("교실") });
+  function seasonalPresets() {
+    const m = currentMonth();
+    const first = { 2: "ice", 3: "ice", 4: "ice", 6: "rain", 7: "rain", 8: "rain" }[m];
+    const list = PRESETS.filter(p => !p.season || p.season.includes(m));
+    if (first) list.sort((a, b) => (b.k === first) - (a.k === first));
+    return list;
+  }
   function renderPresets() {
     const x = xui();
     const row = document.getElementById("presetRow");
     if (!row) return;
     row.setAttribute("aria-label", x.presetLabel);
-    row.innerHTML = PRESETS.map(p => {
+    row.innerHTML = seasonalPresets().map(p => {
       const on = p.test();
       return `<button type="button" class="preset-chip${on ? " on" : ""}" aria-pressed="${on}" onclick="applyPreset('${p.k}')">${x.presets[p.k]}</button>`;
     }).join("");
@@ -4263,6 +4469,7 @@
     document.getElementById("packActions").innerHTML = p.items.length ? (shared
       ? `<button type="button" class="btn-submit" onclick="takeSharedPack()">${x.packTake}</button>`
       : `<button type="button" class="btn-submit" onclick="sharePack()">${x.packCopy}</button>
+         <button type="button" class="btn-recommend" onclick="copyPackText()">${msgT().btn}</button>
          <button type="button" class="btn-recommend" onclick="window.print()">${x.packPrint}</button>
          <button type="button" class="btn-recommend" onclick="pack.items = []; savePack(); renderPackModal();">${x.packClear}</button>`) : "";
   }
@@ -4277,6 +4484,24 @@
     const url = `${base}?pack=${pack.items.map(i => encodeURIComponent(i.id)).join(",")}&m=${pack.items.map(i => i.m).join(",")}&t=${pack.target}`;
     shareLink(url, xui().packTitle);
   }
+  async function copyPackText() {
+    const m = msgT();
+    const byId = new Map(activities.map(a => [a.id, a]));
+    const base = location.href.split(/[?#]/)[0];
+    const items = pack.items.filter(i => byId.has(i.id));
+    if (!items.length) return;
+    const total = items.reduce((t, i) => t + (Number(i.m) || 0), 0);
+    const lines = [`${xui().packTitle} (${items.length} · ${total}${({ en: " min", ja: "分" })[currentLang] || "분"})`];
+    items.forEach((it, i) => {
+      const a = byId.get(it.id);
+      lines.push(`${i + 1}. ${getLocalizedField(a, "title")} – ${it.m}${({ en: " min", ja: "分" })[currentLang] || "분"} (${a.place.map(p => tTerm("place", p)).join("·")})`);
+    });
+    lines.push(`▶ ${m.all}: ${base}?pack=${items.map(i => encodeURIComponent(i.id)).join(",")}&m=${items.map(i => i.m).join(",")}&t=${pack.target}`);
+    const text = lines.join("\n");
+    try { await navigator.clipboard.writeText(text); showToast(m.done); }
+    catch (e) { window.prompt(m.btn, text); }
+  }
+
   function takeSharedPack() {
     if (!packView) return;
     packView.items.forEach(it => { if (!packHas(it.id)) pack.items.push({ id: it.id, m: it.m }); });
@@ -4363,6 +4588,80 @@
   function loadMoreItems() {
     visibleLimit += 36;
     renderActivities();
+  }
+
+  // ---------- 결과 0건일 때: 막다른 길 대신 다음 걸음 ----------
+  const EMPTY_I18N = {
+    ko: { keepQ: q => `필터 풀고 「${q}」만 찾기`, rescue: "대신 이런 수업은 어때요? (선생님들이 많이 고른 수업)" },
+    en: { keepQ: q => `Clear filters, search “${q}” only`, rescue: "How about one of these popular lessons instead?" },
+    ja: { keepQ: q => `絞り込みを外して「${q}」だけで探す`, rescue: "代わりに、人気の授業はいかがですか？" }
+  };
+  function emptyT() { return EMPTY_I18N[currentLang] || EMPTY_I18N.ko; }
+  function keepQueryOnly() {
+    const q = document.getElementById("searchInput").value;
+    resetFilters();
+    document.getElementById("searchInput").value = q;
+    resetPageAndRender();
+  }
+  function emptyRescueHtml() {
+    const top = activities.slice().sort((a, b) => popularityScore(b) - popularityScore(a)).slice(0, 30);
+    const pick = [];
+    while (top.length && pick.length < 3) pick.push(top.splice(Math.floor(Math.random() * top.length), 1)[0]);
+    if (!pick.length) return "";
+    return `<div style="margin-top:22px; text-align:left; max-width:520px; margin-left:auto; margin-right:auto;">
+      <p style="font-size:13px; font-weight:700; color:var(--text-secondary); margin-bottom:8px;">${escapeHtml(emptyT().rescue)}</p>
+      ${pick.map(a => `<button type="button" class="rank-item" style="width:100%; margin-bottom:6px;" onclick="openDetailModal('${escapeHtml(a.id)}')"><span class="rank-name">${escapeHtml(getLocalizedField(a, "title"))}</span></button>`).join("")}
+    </div>`;
+  }
+
+  // ---------- 오늘의 체육: 날마다(한국 날짜) 바뀌는 추천 3개 ----------
+  // 같은 날엔 누구에게나 같은 3개(동학년끼리 "오늘 거 봤어?"가 되게). 칸마다 상황이 다르게:
+  // ① 교실·준비물 없이 ② 강당 학급 전체 게임 ③ 계절 칸(11~2월 준비운동 / 그 밖엔 운동장)
+  const TODAY_I18N = {
+    ko: { title: "오늘의 체육", sub: "매일 아침 바뀌는 추천 3개", slots: ["교실 · 준비물 없이", "강당 · 우리 반 다 같이", "준비운동", "운동장 · 다 같이"] },
+    en: { title: "Today's PE picks", sub: "Three new ideas every day", slots: ["Classroom · no equipment", "Gym · whole class", "Warm-up", "Outdoors · whole class"] },
+    ja: { title: "今日の体育", sub: "毎朝かわる3つのおすすめ", slots: ["教室・用具なし", "体育館・クラス全員", "ウォームアップ", "運動場・全員で"] }
+  };
+  function kstDayKey() { const d = new Date(Date.now() + 9 * 3600 * 1000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
+  function seededPick(list, seed) {
+    if (!list.length) return null;
+    let x = seed >>> 0; x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0;
+    return list[x % list.length];
+  }
+  let todayCache = null;
+  function todayPicks() {
+    const day = kstDayKey();
+    if (todayCache && todayCache.day === day && todayCache.n === activities.length) return todayCache.picks;
+    const good = a => a.videoId && (getLocalizedField(a, "rules") || "").length > 60 && !hiddenForToday(a);
+    const winter = [11, 12, 1, 2].includes(currentMonth());
+    const defs = [
+      { s: 0, f: a => a.place.includes("교실") && (a.requiredEquipment || []).every(e => e === "없음(맨손)") && (a.lessonStages || []).includes("본활동") },
+      { s: 1, f: a => a.place.includes("강당") && a.groupSize === "학급 전체 (15~30명)" && (a.lessonStages || []).includes("본활동") && !(a.playModes || []).includes("기본기 훈련") },
+      winter ? { s: 2, f: a => (a.lessonStages || []).includes("도입·준비운동") && a.place.some(p => p !== "운동장") && (a.requiredEquipment || []).every(e => e === "없음(맨손)") }
+             : { s: 3, f: a => a.place.includes("운동장") && a.groupSize === "학급 전체 (15~30명)" }
+    ];
+    const used = new Set();
+    const picks = defs.map((d, i) => {
+      const pool = activities.filter(a => good(a) && d.f(a) && !used.has(a.id)).sort((a, b) => a.id < b.id ? -1 : 1);
+      const a = seededPick(pool, day * 7 + i * 7919);
+      if (a) used.add(a.id);
+      return a ? { a, s: d.s } : null;
+    }).filter(Boolean);
+    todayCache = { day, n: activities.length, picks };
+    return picks;
+  }
+  function hiddenForToday(a) { return false; }
+  function renderTodayPicks(show) {
+    const el = document.getElementById("todayPicks");
+    if (!el) return;
+    const picks = show ? todayPicks() : [];
+    if (picks.length < 3) { el.hidden = true; el.innerHTML = ""; return; }
+    const t = TODAY_I18N[currentLang] || TODAY_I18N.ko;
+    el.hidden = false;
+    el.innerHTML = `<div class="today-head"><h2>☀️ ${t.title}</h2><span>${t.sub}</span></div>
+      <div class="today-list">${picks.map(p => `<button type="button" class="today-item" onclick="openDetailModal('${escapeHtml(p.a.id)}')">
+        <img src="https://i.ytimg.com/vi/${p.a.videoId}/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <span class="tw"><span class="tl">${t.slots[p.s]}</span><br><span class="tt">${escapeHtml(getLocalizedField(p.a, "title"))}</span></span></button>`).join("")}</div>`;
   }
 
   function resetFilters() {
@@ -4598,6 +4897,7 @@
     document.getElementById("resultsCountText").innerHTML = ui.resultsCount(filtered.length);
     updateSavedFilterButton();
     renderActiveFilters(filtered.length);
+    renderTodayPicks(!rawQuery && !showSavedOnly && !showMonthOnly && getActiveFilterList().length === 0);
     lastFiltered = filtered;
     renderPresets();
     renderMonthPick();
@@ -4625,6 +4925,8 @@
           <p style="font-size:15px; font-weight:600; color:var(--text-primary); margin-bottom:6px;">${ui.emptyTitle}</p>
           <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">${ui.emptySub}</p>
           <button class="btn-reset" style="height:36px;" onclick="resetFilters()">${ui.resetBtn}</button>
+          ${rawQuery && getActiveFilterList().length ? `<button class="btn-reset" style="height:36px; margin-left:6px;" onclick="keepQueryOnly()">${escapeHtml(emptyT().keepQ(rawQuery))}</button>` : ""}
+          ${emptyRescueHtml()}
         </div>
       `;
       return;
@@ -4667,7 +4969,7 @@
                 <span class="cat-tag">${tTerm('curriculum', act.curriculumArea)}</span>
                 ${categoryLabels(act, 2).map(t => `<span class="cat-tag">${escapeHtml(t)}</span>`).join("")}
               </div>
-              <span class="card-rating">${ui.ratingLabel} ${st.avgRating} · ${ui.reviewLabel} ${st.reviewCount}</span>
+              ${st.reviewCount ? `<span class="card-rating">${ui.ratingLabel} ${st.avgRating} · ${ui.reviewLabel} ${st.reviewCount}</span>` : ""}
             </div>
 
             <h3 class="card-title">${titleHtml}</h3>
@@ -4681,10 +4983,10 @@
               <div class="meta-item"><span class="meta-key">${ui.metaGrade}</span><span class="meta-val">${st.bestGrade}</span></div>
             </div>
 
-            <div class="card-ai-line">
+            ${st.avgDuration === null && st.avgFit === "-" ? "" : `<div class="card-ai-line">
               <span>${st.avgDuration === null ? ui.aiCardNoData : ui.aiCardSummary(st.avgDuration, st.recommendedSession)}</span>
               <span>${ui.aiCardFit(st.avgFit)}</span>
-            </div>
+            </div>`}
           </div>
 
           <div class="card-footer">
@@ -5404,6 +5706,7 @@
       tools.hidden = !(showSavedOnly && savedSet.size > 0);
       document.getElementById("savedToolsNote").textContent = x.savedNote;
       document.getElementById("btnSavedLink").textContent = x.savedLink;
+      document.getElementById("btnSavedText").textContent = msgT().btn;
       document.getElementById("btnSavedFile").textContent = x.savedFile;
     }
   }
@@ -5420,6 +5723,33 @@
     const known = new Set(activities.map(a => a.id));
     return Array.from(savedSet).filter(id => known.has(id));
   }
+  // 동학년·업무 메신저에 붙여 넣는 글: 받는 사람이 링크를 안 눌러도 무슨 수업인지 알 수 있게
+  const MSG_I18N = {
+    ko: { btn: "📋 메신저용 글로 복사", head: n => `[오늘 체육 뭐 하지?] 체육 수업 후보 ${n}개`, all: "한꺼번에 보기", done: "복사했어요. 업무 메신저나 단톡방에 붙여 넣으세요." },
+    en: { btn: "📋 Copy as message", head: n => `[What to Teach in PE] ${n} lesson ideas`, all: "See them all", done: "Copied. Paste it into a chat or message." },
+    ja: { btn: "📋 メッセージ用にコピー", head: n => `[今日の体育] 授業候補 ${n}件`, all: "まとめて見る", done: "コピーしました。メッセージに貼り付けてください。" }
+  };
+  function msgT() { return MSG_I18N[currentLang] || MSG_I18N.ko; }
+  async function copySavedText() {
+    const ids = savedIdsInOrder();
+    if (!ids.length) return;
+    const m = msgT();
+    const byId = new Map(activities.map(a => [a.id, a]));
+    const base = location.href.split(/[?#]/)[0];
+    const lines = [m.head(ids.length)];
+    ids.slice(0, 20).forEach((id, i) => {
+      const a = byId.get(id);
+      const place = a.place.map(p => tTerm("place", p)).join("·");
+      const eq = (a.requiredEquipment && a.requiredEquipment.length ? a.requiredEquipment : a.equipment || []).map(k => tTerm("equipment", k)).join(", ");
+      lines.push(`${i + 1}. ${getLocalizedField(a, "title")} (${place}${eq ? " / " + eq : ""})`);
+      lines.push(`   ${shareUrlFor(id)}`);
+    });
+    lines.push(`▶ ${m.all}: ${base}?saved=${packSavedIds(ids)}`);
+    const text = lines.join("\n");
+    try { await navigator.clipboard.writeText(text); showToast(m.done); }
+    catch (e) { window.prompt(m.btn, text); }
+  }
+
   function copySavedLink() {
     const ids = savedIdsInOrder();
     if (!ids.length) return;
@@ -6208,5 +6538,37 @@
   setLanguage(currentLang);
   bootData();
 </script>
+<!-- 수업 화면: 교실 TV·전자칠판에 규칙을 크게 띄우고 타이머·점수판을 함께 씀 -->
+<div class="cls" id="classScreen" role="dialog" aria-modal="true" aria-labelledby="clsTitle">
+  <div class="cls-top">
+    <div class="cls-title" id="clsTitle"></div>
+    <button type="button" class="cls-btn" onclick="clsFont(-1)" aria-label="글자 작게">A−</button>
+    <button type="button" class="cls-btn" onclick="clsFont(1)" aria-label="글자 크게">A＋</button>
+    <button type="button" class="cls-btn" id="clsFullBtn" onclick="clsFullscreen()"></button>
+    <button type="button" class="cls-btn" id="clsCloseBtn" onclick="closeClassScreen()"></button>
+  </div>
+  <div class="cls-body">
+    <div class="cls-rules" id="clsRules"></div>
+    <div class="cls-side">
+      <div class="cls-box">
+        <h4 id="clsTimerLabel"></h4>
+        <div class="cls-time" id="clsTime" aria-live="off">05:00</div>
+        <div class="cls-row" id="clsPresets"></div>
+        <div class="cls-row">
+          <button type="button" class="cls-btn on" id="clsStartBtn" onclick="clsToggle()"></button>
+          <button type="button" class="cls-btn" id="clsResetBtn" onclick="clsReset()"></button>
+        </div>
+      </div>
+      <div class="cls-box">
+        <h4 id="clsScoreLabel"></h4>
+        <div class="cls-score">
+          <div class="cls-team a"><div id="clsTeamA"></div><div class="n" id="clsScoreA">0</div><div class="cls-row" style="margin-top:4px"><button type="button" class="cls-btn" onclick="clsScore('A',-1)">−1</button><button type="button" class="cls-btn" onclick="clsScore('A',1)">＋1</button></div></div>
+          <div class="cls-team b"><div id="clsTeamB"></div><div class="n" id="clsScoreB">0</div><div class="cls-row" style="margin-top:4px"><button type="button" class="cls-btn" onclick="clsScore('B',-1)">−1</button><button type="button" class="cls-btn" onclick="clsScore('B',1)">＋1</button></div></div>
+        </div>
+        <div class="cls-row"><button type="button" class="cls-btn" id="clsScoreReset" onclick="clsScore('0',0)"></button></div>
+      </div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
