@@ -3131,6 +3131,16 @@
   let showMonthOnly = false; // 이달의 인기 수업만 보기
   let sharedList = null; // ?list= 로 받은 수업 묶음(내 저장에 넣지 않고 보기만)
   let sharedListTitle = "";
+  // 한 채널(제작자)의 수업만 보기: 상세 창 「이 채널 수업 N개」에서 켬
+  let channelOnly = "";
+  function channelCount(ch) { let n = 0; for (const a of activities) if (a.channel === ch) n++; return n; }
+  function showChannel(ch) {
+    resetFilters();
+    channelOnly = ch;
+    closeDetailModal();
+    resetPageAndRender();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   function clearSharedList() { sharedList = null; sharedListTitle = ""; setUrlParam("list", null); setUrlParam("title", null); resetPageAndRender(); }
   const LIST_I18N = {
     ko: { def: "추천 수업 묶음", sub: n => `선생님이 골라 공유한 수업 ${n}개예요. 카드를 누르면 규칙·영상·수업 화면을 볼 수 있어요.`, keep: "＋ 내 저장에 모두 담기", kept: "내 저장에 담았어요.", more: "🔍 전체 1만여 개에서 더 찾아보기 →" },
@@ -3801,6 +3811,7 @@
     if (q) chips.push({ k: "q", label: fui.search(q) });
     if (showSavedOnly) chips.push({ k: "saved", label: fui.saved });
     if (showMonthOnly) chips.push({ k: "month", label: xui().monthPreset(currentMonth()) });
+    if (channelOnly) chips.push({ k: "channel", label: `▶ ${channelOnly}` });
     if (sharedList) chips.push({ k: "list", label: ({ ko: n => `공유받은 수업 ${n}개`, en: n => `Shared list (${n})`, ja: n => `共有された授業 ${n}件` })[currentLang]?.(sharedList.length) || `공유받은 수업 ${sharedList.length}개` });
     if (showRecentOnly) chips.push({ k: "recent", label: ({ ko: "최근 본 수업", en: "Recently viewed", ja: "最近見た授業" })[currentLang] || "최근 본 수업" });
     filters.forEach(f => chips.push(f));
@@ -3833,6 +3844,7 @@
     else if (c.k === "month") toggleMonthOnly();
     else if (c.k === "recent") toggleRecentOnly();
     else if (c.k === "list") clearSharedList();
+    else if (c.k === "channel") { channelOnly = ""; resetPageAndRender(); }
     else if (c.k === "country") selectCountry("전체 국가");
     else if (c.k === "curriculum") selectCurriculum("전체");
     else if (c.k === "mode") togglePlayMode(c.v);
@@ -4185,6 +4197,16 @@
     const bar = document.getElementById("modalSourceBar");
     if (bar && act.videoId && !bar.querySelector(".video-report-btn")) {
       bar.insertAdjacentHTML("beforeend", `<button type="button" class="video-report-btn" onclick="reportVideo('${act.id}', this)">${x.videoReport}</button>`);
+    }
+    if (bar && act.channel && !bar.querySelector(".channel-more")) {
+      const n = channelCount(act.channel);
+      if (n > 1) {
+        const lab = ({ ko: `이 채널 수업 ${n}개`, en: `${n} lessons from this channel`, ja: `このチャンネルの授業 ${n}件` })[currentLang] || `이 채널 수업 ${n}개`;
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "video-report-btn channel-more"; btn.textContent = lab;
+        btn.addEventListener("click", () => showChannel(act.channel));
+        bar.appendChild(btn);
+      }
     }
     renderSimilar(act);
   }
@@ -4844,6 +4866,7 @@
     showSavedOnly = false;
     showMonthOnly = false;
     showRecentOnly = false;
+    channelOnly = "";
     if (sharedList) { sharedList = null; sharedListTitle = ""; setUrlParam("list", null); setUrlParam("title", null); }
     selectedCountry = "전체 국가";
     selectedCurriculum = "전체";
@@ -4983,6 +5006,7 @@
       if (showMonthOnly && !monthScores[act.id]) return false;
       if (showRecentOnly && !recentIds.includes(act.id)) return false;
       if (sharedList && !sharedList.includes(act.id)) return false;
+      if (channelOnly && act.channel !== channelOnly) return false;
       if (selectedCountry !== "전체 국가" && (act.country || "한국") !== selectedCountry) return false;
       if (selectedCurriculum !== "전체" && act.curriculumArea !== selectedCurriculum) return false;
       // 서로 다른 필터는 AND, 같은 필터 안에서 여러 개를 고르면 OR
