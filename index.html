@@ -3122,6 +3122,8 @@
   let deviceId = "";
   let showSavedOnly = false;
   let showMonthOnly = false; // 이달의 인기 수업만 보기
+  let sharedList = null; // ?list= 로 받은 수업 묶음(내 저장에 넣지 않고 보기만)
+  function clearSharedList() { sharedList = null; setUrlParam("list", null); resetPageAndRender(); }
   let showRecentOnly = false; // 최근 본 수업만 보기 (이 기기 브라우저에만 기록)
   const RECENT_KEY = "pe_hub_recent_v1";
   let recentIds = [];
@@ -3767,6 +3769,7 @@
     if (q) chips.push({ k: "q", label: fui.search(q) });
     if (showSavedOnly) chips.push({ k: "saved", label: fui.saved });
     if (showMonthOnly) chips.push({ k: "month", label: xui().monthPreset(currentMonth()) });
+    if (sharedList) chips.push({ k: "list", label: ({ ko: n => `공유받은 수업 ${n}개`, en: n => `Shared list (${n})`, ja: n => `共有された授業 ${n}件` })[currentLang]?.(sharedList.length) || `공유받은 수업 ${sharedList.length}개` });
     if (showRecentOnly) chips.push({ k: "recent", label: ({ ko: "최근 본 수업", en: "Recently viewed", ja: "最近見た授業" })[currentLang] || "최근 본 수업" });
     filters.forEach(f => chips.push(f));
     window._activeChips = chips;
@@ -3797,6 +3800,7 @@
     else if (c.k === "saved") toggleSavedOnly();
     else if (c.k === "month") toggleMonthOnly();
     else if (c.k === "recent") toggleRecentOnly();
+    else if (c.k === "list") clearSharedList();
     else if (c.k === "country") selectCountry("전체 국가");
     else if (c.k === "curriculum") selectCurriculum("전체");
     else if (c.k === "mode") togglePlayMode(c.v);
@@ -3941,6 +3945,13 @@
     let params;
     try { params = new URL(location.href).searchParams; } catch (e) { return; }
     if (params.get("pack")) setUrlParam("pack", null), setUrlParam("m", null), setUrlParam("t", null);
+    const listParam = params.get("list");
+    if (listParam) {
+      const known = new Set(activities.map(a => a.id));
+      const ids = unpackSavedIds(listParam).filter(x => known.has(x)).slice(0, 40);
+      if (ids.length) { sharedList = ids; visibleLimit = 36; renderActivities(); return; }
+      setUrlParam("list", null);
+    }
     const savedParam = params.get("saved");
     if (savedParam) { setUrlParam("saved", null); importSavedFromUrl(savedParam); return; }
     const id = params.get("id");
@@ -4789,6 +4800,7 @@
     showSavedOnly = false;
     showMonthOnly = false;
     showRecentOnly = false;
+    if (sharedList) { sharedList = null; setUrlParam("list", null); }
     selectedCountry = "전체 국가";
     selectedCurriculum = "전체";
     selectedPlayModes = new Set();
@@ -4926,6 +4938,7 @@
       if (showSavedOnly && !savedSet.has(act.id)) return false;
       if (showMonthOnly && !monthScores[act.id]) return false;
       if (showRecentOnly && !recentIds.includes(act.id)) return false;
+      if (sharedList && !sharedList.includes(act.id)) return false;
       if (selectedCountry !== "전체 국가" && (act.country || "한국") !== selectedCountry) return false;
       if (selectedCurriculum !== "전체" && act.curriculumArea !== selectedCurriculum) return false;
       // 서로 다른 필터는 AND, 같은 필터 안에서 여러 개를 고르면 OR
@@ -4974,6 +4987,7 @@
     if (!["likes", "saves", "popular", "newest", "reviews", "rating"].includes(sortVal)) filtered.forEach(a => statCache.set(a.id, computeAiStats(a)));
     filtered.sort((a, b) => {
       if (showRecentOnly) return recentIds.indexOf(a.id) - recentIds.indexOf(b.id);
+      if (sharedList) return sharedList.indexOf(a.id) - sharedList.indexOf(b.id);
       if (showMonthOnly) {
         const d = (monthScores[b.id] || 0) - (monthScores[a.id] || 0);
         if (d) return d;
@@ -5021,7 +5035,7 @@
     document.getElementById("resultsCountText").innerHTML = ui.resultsCount(filtered.length);
     updateSavedFilterButton();
     renderActiveFilters(filtered.length);
-    renderTodayPicks(!rawQuery && !showSavedOnly && !showMonthOnly && !showRecentOnly && getActiveFilterList().length === 0);
+    renderTodayPicks(!rawQuery && !showSavedOnly && !showMonthOnly && !showRecentOnly && !sharedList && getActiveFilterList().length === 0);
     renderRecentPick();
     lastFiltered = filtered;
     renderPresets();
@@ -5870,7 +5884,7 @@
       lines.push(`${i + 1}. ${getLocalizedField(a, "title")} (${place}${eq ? " / " + eq : ""})`);
       lines.push(`   ${shareUrlFor(id)}`);
     });
-    lines.push(`▶ ${m.all}: ${base}?saved=${packSavedIds(ids)}`);
+    lines.push(`▶ ${m.all}: ${base}?list=${packSavedIds(ids)}`);
     const text = lines.join("\n");
     try { await navigator.clipboard.writeText(text); showToast(m.done); }
     catch (e) { window.prompt(m.btn, text); }
