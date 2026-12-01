@@ -1295,6 +1295,7 @@
     }
     @media (prefers-reduced-motion: reduce) { .cls-time.end { animation: none; } }
     /* ---------- 오늘의 체육: 날마다 바뀌는 추천 3개 (필터·검색 없을 때만) ---------- */
+    .site-intro { font-size: 13.5px; color: var(--text-secondary); margin: 0 0 8px; font-weight: 600; }
     .today-picks { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 14px; }
     .today-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .today-head h2 { font-size: 15.5px; font-weight: 800; }
@@ -1429,6 +1430,7 @@
   </aside>
 
   <main class="results-col">
+    <p class="site-intro" id="siteIntro">비 오는 날·준비물 없을 때·10분 남을 때, 오늘 할 체육을 10초 만에 고르세요.</p>
     <div class="preset-row" id="presetRow" role="group"></div>
     <div class="popular-row">
       <span class="popular-label" id="popularLabelText">추천 검색어</span>
@@ -4185,6 +4187,10 @@
     const row = document.getElementById("presetRow");
     if (!row) return;
     row.setAttribute("aria-label", x.presetLabel);
+    const intro = document.getElementById("siteIntro");
+    if (intro) intro.textContent = ({ ko: "비 오는 날·준비물 없을 때·10분 남을 때, 오늘 할 체육을 10초 만에 고르세요.",
+      en: "Rainy day, no equipment, 10 minutes left? Find today's PE lesson in seconds.",
+      ja: "雨の日・用具なし・10分あまった時、今日の体育をすぐに選べます。" })[currentLang] || "";
     row.innerHTML = seasonalPresets().map(p => {
       const on = p.test();
       return `<button type="button" class="preset-chip${on ? " on" : ""}" aria-pressed="${on}" onclick="applyPreset('${p.k}')">${x.presets[p.k]}</button>`;
@@ -4618,9 +4624,9 @@
   // 같은 날엔 누구에게나 같은 3개(동학년끼리 "오늘 거 봤어?"가 되게). 칸마다 상황이 다르게:
   // ① 교실·준비물 없이 ② 강당 학급 전체 게임 ③ 계절 칸(11~2월 준비운동 / 그 밖엔 운동장)
   const TODAY_I18N = {
-    ko: { title: "오늘의 체육", sub: "매일 아침 바뀌는 추천 3개", slots: ["교실 · 준비물 없이", "강당 · 우리 반 다 같이", "준비운동", "운동장 · 다 같이"] },
-    en: { title: "Today's PE picks", sub: "Three new ideas every day", slots: ["Classroom · no equipment", "Gym · whole class", "Warm-up", "Outdoors · whole class"] },
-    ja: { title: "今日の体育", sub: "毎朝かわる3つのおすすめ", slots: ["教室・用具なし", "体育館・クラス全員", "ウォームアップ", "運動場・全員で"] }
+    ko: { title: "오늘의 체육", sub: "매일 아침 바뀌는 추천 3개", slots: ["교실 · 준비물 없이", "강당 · 우리 반 본수업", "10분 자투리·준비운동", "운동장 · 우리 반 본수업"] },
+    en: { title: "Today's PE picks", sub: "Three new ideas every day", slots: ["Classroom · no equipment", "Gym · main lesson", "10-min filler / warm-up", "Outdoors · main lesson"] },
+    ja: { title: "今日の体育", sub: "毎朝かわる3つのおすすめ", slots: ["教室・用具なし", "体育館・メイン活動", "10分すきま・準備運動", "運動場・メイン活動"] }
   };
   function kstDayKey() { const d = new Date(Date.now() + 9 * 3600 * 1000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); }
   function seededPick(list, seed) {
@@ -4632,13 +4638,16 @@
   function todayPicks() {
     const day = kstDayKey();
     if (todayCache && todayCache.day === day && todayCache.n === activities.length) return todayCache.picks;
-    const good = a => a.videoId && (getLocalizedField(a, "rules") || "").length > 60 && !hiddenForToday(a);
+    const good = a => a.videoId && (getLocalizedField(a, "rules") || "").length > 60 && !offSeason(a);
     const winter = [11, 12, 1, 2].includes(currentMonth());
+    // 학년을 가리지 않는 활동(2개 학년군 이상) 위주, 칸은 교사가 처한 상황 3가지로 고정
+    const wide = a => (a.gradeGroup || []).length >= 2;
+    const bare = a => (a.requiredEquipment || []).every(e => e === "없음(맨손)");
     const defs = [
-      { s: 0, f: a => a.place.includes("교실") && (a.requiredEquipment || []).every(e => e === "없음(맨손)") && (a.lessonStages || []).includes("본활동") },
-      { s: 1, f: a => a.place.includes("강당") && a.groupSize === "학급 전체 (15~30명)" && (a.lessonStages || []).includes("본활동") && !(a.playModes || []).includes("기본기 훈련") },
-      winter ? { s: 2, f: a => (a.lessonStages || []).includes("도입·준비운동") && a.place.some(p => p !== "운동장") && (a.requiredEquipment || []).every(e => e === "없음(맨손)") }
-             : { s: 3, f: a => a.place.includes("운동장") && a.groupSize === "학급 전체 (15~30명)" }
+      { s: 0, f: a => wide(a) && a.place.includes("교실") && bare(a) && (a.lessonStages || []).includes("본활동") },
+      { s: winter ? 1 : 3, f: a => wide(a) && a.place.includes(winter ? "강당" : "운동장") && a.groupSize === "학급 전체 (15~30명)" && a.slotKey !== "도입·자투리"
+          && (a.lessonStages || []).includes("본활동") && !(a.playModes || []).includes("기본기 훈련") },
+      { s: 2, f: a => wide(a) && bare(a) && a.slotKey === "도입·자투리" && a.place.some(p => p !== "운동장") }
     ];
     const used = new Set();
     const picks = defs.map((d, i) => {
@@ -4650,7 +4659,20 @@
     todayCache = { day, n: activities.length, picks };
     return picks;
   }
-  function hiddenForToday(a) { return false; }
+  // 철 지난 행사 활동은 빼기(할로윈은 10월, 크리스마스는 12월, 추석은 9~10월에만)
+  const SEASON_WORDS = [
+    { re: /할로윈|핼러윈|halloween|ハロウィン/i, m: [10] },
+    { re: /크리스마스|성탄|산타|christmas|santa|クリスマス/i, m: [12] },
+    { re: /추석|송편/, m: [9, 10] },
+    { re: /발렌타인|valentine|バレンタイン/i, m: [2] },
+    { re: /부활절|easter|イースター/i, m: [3, 4] },
+    { re: /thanksgiving|추수감사/i, m: [11] }
+  ];
+  function offSeason(a) {
+    const t = `${a.title || ""} ${a.title_en || ""} ${getLocalizedField(a, "title")}`;
+    const m = currentMonth();
+    return SEASON_WORDS.some(w => w.re.test(t) && !w.m.includes(m));
+  }
   function renderTodayPicks(show) {
     const el = document.getElementById("todayPicks");
     if (!el) return;
