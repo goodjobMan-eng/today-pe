@@ -1,0 +1,16 @@
+{
+  "name": "오늘 체육 뭐 하지?",
+  "short_name": "오늘 체육",
+  "description": "초등 체육 수업 1만 개를 장소·준비물·학년으로 바로 찾기",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f9fa",
+  "theme_color": "#0f766e",
+  "lang": "ko",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -16,6 +16,9 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
   <style>
@@ -1295,6 +1298,10 @@
     }
     @media (prefers-reduced-motion: reduce) { .cls-time.end { animation: none; } }
     /* ---------- 오늘의 체육: 날마다 바뀌는 추천 3개 (필터·검색 없을 때만) ---------- */
+    .done-tag { background: #ecfdf5; color: #047857; padding: 2px 7px; border-radius: 4px; font-weight: 700; font-size: 11.5px; }
+    .tool-btn.done-btn.on { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+    .btn-install { margin-right: 6px; }
+    @media (max-width: 640px) { .btn-install { display: none !important; } }
     .site-intro { font-size: 13.5px; color: var(--text-secondary); margin: 0 0 8px; font-weight: 600; }
     .today-picks { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 14px; }
     .today-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
@@ -1343,6 +1350,7 @@
         <button type="button" class="lang-btn" id="langBtnEn" onclick="setLanguage('en')"><span class="lang-long">English</span><span class="lang-short">EN</span></button>
         <button type="button" class="lang-btn" id="langBtnJa" onclick="setLanguage('ja')"><span class="lang-long">日本語</span><span class="lang-short">日</span></button>
       </div>
+      <button class="btn-admin btn-install" id="btnInstall" hidden onclick="installApp()">📌 앱으로 고정</button>
       <button class="btn-admin" id="adminHeaderBtn" onclick="openAdminModal()">관리자</button>
     </div>
   </div>
@@ -1435,6 +1443,7 @@
     <div class="popular-row">
       <span class="popular-label" id="popularLabelText">추천 검색어</span>
       <span id="rankPickWrap" hidden></span>
+      <span id="recentPickWrap" hidden></span>
       <span id="monthPickWrap" hidden></span>
       <div id="popularKeywordsWrap" class="popular-wrap"></div>
     </div>
@@ -3111,6 +3120,25 @@
   let deviceId = "";
   let showSavedOnly = false;
   let showMonthOnly = false; // 이달의 인기 수업만 보기
+  let showRecentOnly = false; // 최근 본 수업만 보기 (이 기기 브라우저에만 기록)
+  const RECENT_KEY = "pe_hub_recent_v1";
+  let recentIds = [];
+  try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); if (Array.isArray(r)) recentIds = r.filter(x => typeof x === "string").slice(0, 15); } catch (e) {}
+  function noteRecent(id) {
+    recentIds = [id].concat(recentIds.filter(x => x !== id)).slice(0, 15);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentIds)); } catch (e) {}
+  }
+  function toggleRecentOnly() { showRecentOnly = !showRecentOnly; resetPageAndRender(); }
+  function renderRecentPick() {
+    const w = document.getElementById("recentPickWrap");
+    if (!w) return;
+    const known = new Set(activities.map(a => a.id));
+    const n = recentIds.filter(id => known.has(id)).length;
+    if (!showRecentOnly && !n) { w.hidden = true; w.innerHTML = ""; return; }
+    w.hidden = false;
+    const label = ({ ko: "🕘 최근 본 수업", en: "🕘 Recently viewed", ja: "🕘 最近見た授業" })[currentLang] || "🕘 최근 본 수업";
+    w.innerHTML = `<button type="button" class="month-pick${showRecentOnly ? " on" : ""}" aria-pressed="${showRecentOnly}" onclick="toggleRecentOnly()">${label} ${n}</button>`;
+  }
   let monthlyMap = {};       // social.json 의 monthly: { "11": { 수업id: 점수 } }
   let popularData = null;    // social.json 의 popular: { day|week|month: [[수업id, 점수]...], daySince... } (발행 때 계산)
   let seasonalData = null;   // social.json 의 seasonal: 작년 이번 달 순위. 작년 기록이 생기는 2027년부터 자동으로 생김
@@ -3737,6 +3765,7 @@
     if (q) chips.push({ k: "q", label: fui.search(q) });
     if (showSavedOnly) chips.push({ k: "saved", label: fui.saved });
     if (showMonthOnly) chips.push({ k: "month", label: xui().monthPreset(currentMonth()) });
+    if (showRecentOnly) chips.push({ k: "recent", label: ({ ko: "최근 본 수업", en: "Recently viewed", ja: "最近見た授業" })[currentLang] || "최근 본 수업" });
     filters.forEach(f => chips.push(f));
     window._activeChips = chips;
 
@@ -3765,6 +3794,7 @@
     if (c.k === "q") { document.getElementById("searchInput").value = ""; resetPageAndRender(); }
     else if (c.k === "saved") toggleSavedOnly();
     else if (c.k === "month") toggleMonthOnly();
+    else if (c.k === "recent") toggleRecentOnly();
     else if (c.k === "country") selectCountry("전체 국가");
     else if (c.k === "curriculum") selectCurriculum("전체");
     else if (c.k === "mode") togglePlayMode(c.v);
@@ -3942,6 +3972,20 @@
           scoreReset: "得点をクリア", teamA: "青チーム", teamB: "赤チーム", min: m => `${m}分`, equip: "準備物", place: "場所", src: "出典", orig: "元の動画を見る" }
   };
   function clsT() { return CLS_I18N[currentLang] || CLS_I18N.ko; }
+  // 「우리 반에서 했어요」: 이미 한 수업 표시 (이 기기 브라우저에만 기록). 같은 수업을 또 고르는 실수를 줄임
+  const DONE_KEY = "pe_hub_done_v1";
+  let doneSet = new Set();
+  try { const d = JSON.parse(localStorage.getItem(DONE_KEY) || "[]"); if (Array.isArray(d)) doneSet = new Set(d.slice(-500)); } catch (e) {}
+  const DONE_I18N = { ko: { off: "☐ 우리 반에서 했어요", on: "✔ 했어요", badge: "✔ 했음" },
+    en: { off: "☐ Done with my class", on: "✔ Done", badge: "✔ Done" }, ja: { off: "☐ クラスで実施した", on: "✔ 実施済み", badge: "✔ 実施済み" } };
+  function doneT() { return DONE_I18N[currentLang] || DONE_I18N.ko; }
+  function toggleDone(id) {
+    if (doneSet.has(id)) doneSet.delete(id); else doneSet.add(id);
+    try { localStorage.setItem(DONE_KEY, JSON.stringify(Array.from(doneSet))); } catch (e) {}
+    const act = activities.find(a => a.id === id);
+    if (act) renderModalExtras(act);
+    renderActivities();
+  }
   const cls = { total: 300, left: 300, timer: null, end: 0, a: 0, b: 0, fs: 30 };
   try { const f = Number(localStorage.getItem("cls_fs")); if (f >= 18 && f <= 64) cls.fs = f; } catch (e) {}
   function splitRules(text) {
@@ -4054,6 +4098,7 @@
     const inPack = packHas(act.id);
     document.getElementById("modalTools").innerHTML = `
       <button type="button" class="tool-btn cls-open" onclick="openClassScreen('${act.id}')">${clsT().open}</button>
+      <button type="button" class="tool-btn done-btn${doneSet.has(act.id) ? " on" : ""}" aria-pressed="${doneSet.has(act.id)}" onclick="toggleDone('${act.id}')">${doneSet.has(act.id) ? doneT().on : doneT().off}</button>
       <button type="button" class="tool-btn" onclick="shareActivity('${act.id}')">${x.share}</button>
       ${drawMode ? `<button type="button" class="tool-btn draw" onclick="drawActivity()">${x.drawAgain}</button>` : ""}`;
     const bar = document.getElementById("modalSourceBar");
@@ -4686,9 +4731,26 @@
         <span class="tw"><span class="tl">${t.slots[p.s]}</span><br><span class="tt">${escapeHtml(getLocalizedField(p.a, "title"))}</span></span></button>`).join("")}</div>`;
   }
 
+  // ---------- 홈 화면·작업 표시줄에 고정 (브라우저가 설치를 허락할 때만 버튼이 보임) ----------
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); installEvt = e;
+    const b = document.getElementById("btnInstall");
+    if (b) { b.textContent = ({ ko: "📌 앱으로 고정", en: "📌 Install app", ja: "📌 アプリとして追加" })[currentLang] || "📌 앱으로 고정"; b.hidden = false; }
+  });
+  window.addEventListener("appinstalled", () => { const b = document.getElementById("btnInstall"); if (b) b.hidden = true; installEvt = null; });
+  async function installApp() {
+    if (!installEvt) return;
+    installEvt.prompt();
+    try { await installEvt.userChoice; } catch (e) {}
+    installEvt = null;
+    const b = document.getElementById("btnInstall"); if (b) b.hidden = true;
+  }
+
   function resetFilters() {
     showSavedOnly = false;
     showMonthOnly = false;
+    showRecentOnly = false;
     selectedCountry = "전체 국가";
     selectedCurriculum = "전체";
     selectedPlayModes = new Set();
@@ -4825,6 +4887,7 @@
     let filtered = activities.filter(act => {
       if (showSavedOnly && !savedSet.has(act.id)) return false;
       if (showMonthOnly && !monthScores[act.id]) return false;
+      if (showRecentOnly && !recentIds.includes(act.id)) return false;
       if (selectedCountry !== "전체 국가" && (act.country || "한국") !== selectedCountry) return false;
       if (selectedCurriculum !== "전체" && act.curriculumArea !== selectedCurriculum) return false;
       // 서로 다른 필터는 AND, 같은 필터 안에서 여러 개를 고르면 OR
@@ -4872,6 +4935,7 @@
     const statCache = new Map();
     if (!["likes", "saves", "popular", "newest", "reviews", "rating"].includes(sortVal)) filtered.forEach(a => statCache.set(a.id, computeAiStats(a)));
     filtered.sort((a, b) => {
+      if (showRecentOnly) return recentIds.indexOf(a.id) - recentIds.indexOf(b.id);
       if (showMonthOnly) {
         const d = (monthScores[b.id] || 0) - (monthScores[a.id] || 0);
         if (d) return d;
@@ -4919,7 +4983,8 @@
     document.getElementById("resultsCountText").innerHTML = ui.resultsCount(filtered.length);
     updateSavedFilterButton();
     renderActiveFilters(filtered.length);
-    renderTodayPicks(!rawQuery && !showSavedOnly && !showMonthOnly && getActiveFilterList().length === 0);
+    renderTodayPicks(!rawQuery && !showSavedOnly && !showMonthOnly && !showRecentOnly && getActiveFilterList().length === 0);
+    renderRecentPick();
     lastFiltered = filtered;
     renderPresets();
     renderMonthPick();
@@ -4987,7 +5052,7 @@
             ${thumbHtml}
             <div class="card-header">
               <div class="card-cats">
-                <span class="country-tag">${tTerm('country', act.country || '한국')}</span>
+                ${doneSet.has(act.id) ? `<span class="done-tag">${doneT().badge}</span>` : ""}<span class="country-tag">${tTerm('country', act.country || '한국')}</span>
                 <span class="cat-tag">${tTerm('curriculum', act.curriculumArea)}</span>
                 ${categoryLabels(act, 2).map(t => `<span class="cat-tag">${escapeHtml(t)}</span>`).join("")}
               </div>
@@ -5024,6 +5089,7 @@
     activeModalId = id;
     const act = activities.find(a => a.id === id);
     if (!act) return;
+    if (recentIds[0] !== id) { noteRecent(id); renderRecentPick(); }
     if (staticMode && !act._detail) {
       ensureDetail(id).then(() => { if (activeModalId === id) openDetailModal(id); }).catch(() => {});
     }
