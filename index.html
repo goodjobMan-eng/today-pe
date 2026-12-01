@@ -1255,7 +1255,18 @@
       body.has-pack { padding-bottom: 88px; }
     }
     @media print {
-      body > *:not(#packModal) { display: none !important; }
+      body.print-cls > *:not(#classScreen) { display: none !important; }
+      body.print-cls #classScreen { position: static; display: block !important; background: #fff; color: #000; }
+      body.print-cls .cls-top .cls-btn, body.print-cls .cls-side { display: none !important; }
+      body.print-cls .cls-top { border-bottom: 2px solid #000; padding: 0 0 10px; }
+      body.print-cls .cls-body { display: block; padding: 16px 0 0; overflow: visible; }
+      body.print-cls .cls-rules { overflow: visible; font-size: 22pt; }
+      body.print-cls .cls-rules li::before { background: #fff; color: #000; border: 2px solid #000; }
+      body.print-cls .cls-top .cls-title { font-size: 24pt; color: #000; }
+      body.print-cls .cls-meta::after { content: "today-pe.com · 오늘 체육 뭐 하지?"; display: block; margin-top: 10px; color: #555; }
+      body.print-cls .cls-meta { color: #333; }
+      body.print-cls .cls-meta a { color: #000; }
+      body:not(.print-cls) > *:not(#packModal) { display: none !important; }
       #packModal { position: static; display: block !important; background: none; padding: 0; }
       #packModal .modal-box { box-shadow: none; border: none; max-height: none; height: auto; overflow: visible; padding: 0; }
       #packModal .btn-close, #packModal .pack-actions, #packModal .pack-move, #packModal .pack-target, #packModal .pack-meter { display: none !important; }
@@ -4022,11 +4033,11 @@
   // 상세 창의 「수업 화면」: 규칙을 크게 띄우고, 타이머·두 팀 점수판을 함께 쓴다. 서버 없이 이 화면 안에서만 동작
   const CLS_I18N = {
     ko: { open: "📺 수업 화면", close: "닫기 ✕", full: "전체 화면", timer: "타이머", score: "점수판", start: "시작", pause: "멈춤", reset: "처음으로",
-          scoreReset: "점수 지우기", teamA: "청팀", teamB: "홍팀", min: m => `${m}분`, equip: "준비물", place: "장소", src: "출처", orig: "원본 영상 보기" },
+          scoreReset: "점수 지우기", teamA: "청팀", teamB: "홍팀", min: m => `${m}분`, equip: "준비물", place: "장소", src: "출처", orig: "원본 영상 보기", print: "🖨 인쇄" },
     en: { open: "📺 Class screen", close: "Close ✕", full: "Full screen", timer: "Timer", score: "Score", start: "Start", pause: "Pause", reset: "Reset",
-          scoreReset: "Clear scores", teamA: "Blue", teamB: "Red", min: m => `${m} min`, equip: "Equipment", place: "Place", src: "Source", orig: "Watch the original" },
+          scoreReset: "Clear scores", teamA: "Blue", teamB: "Red", min: m => `${m} min`, equip: "Equipment", place: "Place", src: "Source", orig: "Watch the original", print: "🖨 Print" },
     ja: { open: "📺 授業画面", close: "閉じる ✕", full: "全画面", timer: "タイマー", score: "得点板", start: "スタート", pause: "ストップ", reset: "リセット",
-          scoreReset: "得点をクリア", teamA: "青チーム", teamB: "赤チーム", min: m => `${m}分`, equip: "準備物", place: "場所", src: "出典", orig: "元の動画を見る" }
+          scoreReset: "得点をクリア", teamA: "青チーム", teamB: "赤チーム", min: m => `${m}分`, equip: "準備物", place: "場所", src: "出典", orig: "元の動画を見る", print: "🖨 印刷" }
   };
   function clsT() { return CLS_I18N[currentLang] || CLS_I18N.ko; }
   // 「우리 반에서 했어요」: 이미 한 수업 표시 (이 기기 브라우저에만 기록). 같은 수업을 또 고르는 실수를 줄임
@@ -4070,6 +4081,7 @@
     document.getElementById("clsResetBtn").textContent = c.reset;
     document.getElementById("clsScoreReset").textContent = c.scoreReset;
     document.getElementById("clsCloseBtn").textContent = c.close;
+    document.getElementById("clsPrintBtn").textContent = c.print;
     const fb = document.getElementById("clsFullBtn");
     fb.textContent = c.full;
     fb.hidden = !document.documentElement.requestFullscreen;
@@ -4090,6 +4102,13 @@
     document.body.style.overflow = "";
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
     if (fromBack !== true) popOverlayHistory("class");
+  }
+  function clsPrint() {
+    document.body.classList.add("print-cls");
+    const done = () => { document.body.classList.remove("print-cls"); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    window.print();
+    setTimeout(done, 1500);
   }
   function clsFullscreen() {
     try {
@@ -6759,6 +6778,7 @@
     <div class="cls-title" id="clsTitle"></div>
     <button type="button" class="cls-btn" onclick="clsFont(-1)" aria-label="글자 작게">A−</button>
     <button type="button" class="cls-btn" onclick="clsFont(1)" aria-label="글자 크게">A＋</button>
+    <button type="button" class="cls-btn" id="clsPrintBtn" onclick="clsPrint()"></button>
     <button type="button" class="cls-btn" id="clsFullBtn" onclick="clsFullscreen()"></button>
     <button type="button" class="cls-btn" id="clsCloseBtn" onclick="closeClassScreen()"></button>
   </div>
