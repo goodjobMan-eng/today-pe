@@ -1289,6 +1289,8 @@
     .cls-team.a { background: #1d4ed8; } .cls-team.b { background: #b91c1c; }
     .cls-team .n { font-size: clamp(44px, 5vw, 80px); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
     .cls-team .cls-btn { background: rgba(255,255,255,.15); border-color: transparent; padding: 6px 12px; }
+    .cls-after p { font-size: 17px; font-weight: 800; margin-bottom: 4px; text-align: center; }
+    .cls-after .cls-btn.like-on { background: #16a34a; border-color: #16a34a; }
     @media (max-width: 800px) {
       .cls-body { display: block; overflow-y: auto; }
       .cls-side { margin-top: 20px; overflow: visible; }
@@ -1546,7 +1548,7 @@
             <div class="form-row">
               <div>
                 <label id="lblRevTeacher" style="font-size:12px; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:4px;">작성자 (별칭)</label>
-                <input type="text" id="revTeacher" class="input-box" placeholder="예: 3학년 담임" required />
+                <input type="text" id="revTeacher" class="input-box" placeholder="예: 3학년 담임" />
               </div>
               <div>
                 <label id="lblRevGrade" style="font-size:12px; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:4px;">지도 학년</label>
@@ -1596,12 +1598,12 @@
 
             <div class="form-field">
               <label id="lblRevCaution">수업 시 유의사항</label>
-              <textarea id="revCaution" class="input-box" rows="2" placeholder="안전 지도, 인원 배분, 동선 관리 등 유의할 점" required></textarea>
+              <textarea id="revCaution" class="input-box" rows="2" placeholder="안전 지도, 인원 배분, 동선 관리 등 유의할 점"></textarea>
             </div>
 
             <div class="form-field">
               <label id="lblRevTip">수업 발전 및 변형 팁</label>
-              <textarea id="revUpgradeTip" class="input-box" rows="2" placeholder="규칙 변형이나 학년별 응용 노하우" required></textarea>
+              <textarea id="revUpgradeTip" class="input-box" rows="2" placeholder="규칙 변형이나 학년별 응용 노하우"></textarea>
             </div>
 
             <button type="submit" class="btn-submit" id="btnSubmitReview">후기 등록 (한·영·일 자동번역)</button>
@@ -3994,10 +3996,13 @@
     if (parts.length < 2) parts = t.split(/\s(?=\d{1,2}\)\s)/).map(x => x.trim()).filter(Boolean);
     return parts.map(x => x.replace(/^\d{1,2}[).]\s*/, ""));
   }
+  let clsActId = null, clsRan = 0;
   function openClassScreen(id) {
     const act = activities.find(a => a.id === id);
     if (!act) return;
     const c = clsT();
+    if (clsActId !== id) { clsActId = id; clsRan = 0; }
+    clsAfter(false);
     document.getElementById("clsTitle").textContent = getLocalizedField(act, "title");
     const rules = splitRules(getLocalizedField(act, "rules"));
     const place = act.place.map(p => tTerm("place", p)).join(", ");
@@ -4070,12 +4075,45 @@
     if (cls.timer) { cls.left = Math.max(0, (cls.end - Date.now()) / 1000); clsStop(); clsDraw(); return; }
     if (cls.left <= 0) cls.left = cls.total;
     cls.end = Date.now() + cls.left * 1000;
+    clsRan = Math.max(clsRan, 1);
     cls.timer = setInterval(() => {
       cls.left = (cls.end - Date.now()) / 1000;
-      if (cls.left <= 0) { cls.left = 0; clsStop(); clsBeep(); }
+      if (cls.left <= 0) { cls.left = 0; clsStop(); clsBeep(); clsAfter(true); }
       clsDraw();
     }, 250);
     clsDraw();
+  }
+  // 수업이 끝나면(타이머 0) 한 번에 누르는 반응: 👍 추천(기존 추천과 같음) · 한 줄 후기 쓰러 가기
+  const AFTER_I18N = {
+    ko: { q: "오늘 수업 어땠어요?", like: "👍 추천해요", liked: "✓ 추천했어요", review: "✍️ 한 줄 후기", done: "✔ 했어요 표시" },
+    en: { q: "How did it go?", like: "👍 Recommend", liked: "✓ Recommended", review: "✍️ One-line review", done: "✔ Mark as done" },
+    ja: { q: "今日の授業はどうでしたか？", like: "👍 おすすめ", liked: "✓ おすすめしました", review: "✍️ ひとこと感想", done: "✔ 実施済みにする" }
+  };
+  function clsAfter(show) {
+    const el = document.getElementById("clsAfter");
+    if (!el) return;
+    if (!show || !clsActId) { el.hidden = true; el.innerHTML = ""; return; }
+    const t = AFTER_I18N[currentLang] || AFTER_I18N.ko;
+    const liked = likedSet.has(clsActId);
+    el.hidden = false;
+    el.innerHTML = `<p>${t.q}</p><div class="cls-row">
+      <button type="button" class="cls-btn${liked ? " like-on" : ""}" onclick="clsLike()">${liked ? t.liked : t.like}</button>
+      <button type="button" class="cls-btn" onclick="clsGoReview()">${t.review}</button>
+      ${doneSet.has(clsActId) ? "" : `<button type="button" class="cls-btn" onclick="toggleDone(clsActId); clsAfter(true)">${t.done}</button>`}</div>`;
+  }
+  function clsLike() {
+    if (!clsActId || likedSet.has(clsActId)) return;
+    likeActivity(clsActId);
+    setTimeout(() => clsAfter(true), 400);
+  }
+  function clsGoReview() {
+    const id = clsActId;
+    closeClassScreen();
+    setTimeout(() => {
+      if (activeModalId !== id) openDetailModal(id);
+      const f = document.getElementById("reviewForm");
+      if (f) { f.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => document.getElementById("revUpgradeTip").focus({ preventScroll: true }), 400); }
+    }, 150);
   }
   function clsSet(sec) { clsStop(); cls.total = cls.left = sec; clsDraw(); }
   function clsReset() { clsStop(); cls.left = cls.total; clsDraw(); }
@@ -5960,6 +5998,12 @@
 
     const rawCaution = document.getElementById("revCaution").value.trim();
     const rawTip = document.getElementById("revUpgradeTip").value.trim();
+    // 유의사항·팁 중 하나만 적어도 됨 (작성자 별칭은 비우면 '익명')
+    if (!rawCaution && !rawTip) {
+      showToast(({ ko: "유의사항이나 팁 중 한 줄만 적어 주셔도 돼요.", en: "Just one line — a caution or a tip — is enough.", ja: "注意点かコツのどちらか一行で大丈夫です。" })[currentLang] || "유의사항이나 팁 중 한 줄만 적어 주셔도 돼요.");
+      document.getElementById("revUpgradeTip").focus();
+      return;
+    }
     const payload = {
       action: "addReview",
       activityId: act.id,
@@ -6655,6 +6699,7 @@
         </div>
         <div class="cls-row"><button type="button" class="cls-btn" id="clsScoreReset" onclick="clsScore('0',0)"></button></div>
       </div>
+      <div class="cls-box cls-after" id="clsAfter" hidden></div>
     </div>
   </div>
 </div>
