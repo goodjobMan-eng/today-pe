@@ -36,7 +36,9 @@
   "KS Performance",
   "Netball Australia",
   "Coach Ashworth",
-  "Herman Otten"
+  "Herman Otten",
+  "Martin Kares Tennistraining",
+  "Voimisteluliitto"
  ],
  "nonpe_re": "컵타|가라사대(?!.*줄넘기)|명령\\s*(명령\\s*)?게임|命令ゲーム|Simon says|야야야|붐웨커|붐와커|초성|끝말잇기|말놀이|속담|스무고개|줌\\s*놀이|화상\\s*회의|보드\\s*게임|(?<!인간 )(?<!인간 넉줄)(?<!인간 호박)고누|바둑|체커|공기\\s*놀이|손유희|손가락\\s*(놀이|게임|IQ|체조)|박수\\s*(게임|놀이)|그림\\s*(그리기|맞히|마피아)|색칠|종이접기|리코더|발성|캐롬|cup ?stack|speed ?stack|스포츠\\s*스택|스태킹|컵\\s*쌓기|카드\\s*게임|외국어|English class|영어 단어",
  "older_re": "중학교|중학생|고등학교|고등학생|고교|中学校|中学生|高校|high school|middle school|secundaria|college|대학생|대학교|성인|동호인|어르신|노인|시니어|senior|임용|수행평가|U1[3-9]\\b|U2\\d|선수\\s*(훈련|용)|프로\\s*선수|국가대표|NBA|NCAA|유아|유치원|유치부|어린이집|幼児|幼稚園|保育|preschool|toddler|kindergarten|pre-?k\\b|maternelle|przedszkol|kleuter|peuter|infanzia",
