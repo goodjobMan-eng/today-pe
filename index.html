@@ -4889,9 +4889,9 @@
     if (picks.length < 3) { el.hidden = true; el.innerHTML = ""; return; }
     const t = TODAY_I18N[currentLang] || TODAY_I18N.ko;
     const wk = picks[0].s === -1;
-    const W = ({ ko: { title: "☔ 비 오는 한 주, 교실 놀이", sub: "선생님들이 많이 본 한국·캐나다·일본 교실 놀이 — 매일 3개씩", all: n => `이번 주 교실 놀이 ${n}개 모두 보기`, list: "비 오는 한 주, 교실 놀이" },
-      en: { title: "☔ Rainy week: classroom games", sub: "Most-watched classroom games from Korea, Canada and Japan — 3 a day", all: n => `See all ${n} this week`, list: "Rainy-week classroom games" },
-      ja: { title: "☔ 雨の一週間、教室あそび", sub: "よく見られている韓国・カナダ・日本の教室あそび — 毎日3つ", all: n => `今週の教室あそび${n}件をすべて見る`, list: "雨の一週間、教室あそび" } })[currentLang] || null;
+    const W = ({ ko: { title: "☔ 비 오는 한 주, 교실 놀이", sub: "피구·술래잡기·표적·풍선·협동 놀이를 골고루 — 매일 3개씩", all: n => `이번 주 교실 놀이 ${n}개 모두 보기`, list: "비 오는 한 주, 교실 놀이" },
+      en: { title: "☔ Rainy week: classroom games", sub: "Dodgeball, tag, targets, balloons and team games — 3 a day", all: n => `See all ${n} this week`, list: "Rainy-week classroom games" },
+      ja: { title: "☔ 雨の一週間、教室あそび", sub: "ドッジ・鬼ごっこ・的当て・風船・協力あそびをバランスよく — 毎日3つ", all: n => `今週の教室あそび${n}件をすべて見る`, list: "雨の一週間、教室あそび" } })[currentLang] || null;
     const label = p => p.s === -1 ? escapeHtml(tTerm("country", p.a.country || "한국")) : t.slots[p.s];
     el.hidden = false;
     const head = wk && W ? `<div class="today-head"><h2>${W.title}</h2><span>${W.sub}</span>
