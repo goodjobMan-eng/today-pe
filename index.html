@@ -4862,7 +4862,7 @@
       const picks = ids.slice((i % n) * 3, (i % n) * 3 + 3).map(id => ({ a: byId.get(id), s: -1 }));
       if (picks.length === 3) { todayCache = { day, n: activities.length, picks }; return picks; }
     }
-    const good = a => a.videoId && (getLocalizedField(a, "rules") || "").length > 60 && !offSeason(a);
+    const good = a => a.videoId && (getLocalizedField(a, "rules") || "").length > 60 && !offSeason(a) && !isScreenAct(a);
     const winter = [11, 12, 1, 2].includes(currentMonth());
     // 학년을 가리지 않는 활동(2개 학년군 이상) 위주, 칸은 교사가 처한 상황 3가지로 고정
     const wide = a => (a.gradeGroup || []).length >= 2;
@@ -5097,7 +5097,8 @@
       if (selectedSportTypes.size && !act.sportTypes.some(v => selectedSportTypes.has(v))) return false;
       if (selectedStages.size && !act.lessonStages.some(v => selectedStages.has(v))) return false;
       if (selectedPlaces.size && !act.place.some(v => selectedPlaces.has(v))) return false;
-      if (screenMode && !isScreenAct(act)) return false;
+      // TV 화면 활동은 「📺 TV 화면 보며 하기」 칩에서만 보이고, 검색·내 저장·최근 본·공유 목록·채널 보기에서는 그대로 보인다
+      if (screenMode ? !isScreenAct(act) : (isScreenAct(act) && !q && !showSavedOnly && !showRecentOnly && !sharedList && !channelOnly)) return false;
       if (rainMode && !act.place.includes("교실")) { const si = getActivitySearchIndex(act); if (!RAIN_RX.test(si.title + " " + si.rules)) return false; }
       if (sizeVal !== "전체 인원" && act.groupSize !== sizeVal) return false;
       if (gradeVal !== "ALL" && !act.gradeGroup.includes(gradeVal)) return false;
