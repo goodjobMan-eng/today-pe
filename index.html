@@ -3220,6 +3220,18 @@
   let selectedPlaces = new Set();
   // 「비 오는 날」 바로가기: 교실 활동 + 제목·규칙에 우천·실내·비 오는 날이 들어간 활동
   let rainMode = false;
+  // 「TV 화면 보며 하기」: 교실 TV·프로젝터에 영상을 틀어 놓고 화면 지시대로 피하고·뛰고·멈추는 활동(브레인 브레이크·런·프리즈 등)
+  let screenMode = false;
+  const SCREEN_RULE_RX = /화면|모니터|스크린|TV|티비|프로젝터|영상 속|영상에 (나오|등장|제시)|영상의 (캐릭터|지시|안내)|영상을 보며|영상을 보고|영상에 맞춰|영상이 (보여|제시|안내)/;
+  const SCREEN_TITLE_RX = /브레인 ?브레이크|뇌 ?휴식|프리즈|런|체이스|추격|헌트|사냥|점프 배틀|밸런스 게임|양자택일|둘 중|가상|인터랙티브|비디오 ?게임|바닥은 용암|레이스|피하기/;
+  const SCREEN_CH = new Set(["Be Well Played - Videos for Active Kids", "BlazeZone", "Bobo P.E.", "Coach Corey Martin", "Coach Meger Fitness Games", "DJ Raphi", "Danny Go!", "Generation Healthy", "GoNoodle | Get Moving", "Interactive Studio", "Kid Fitness Challenge", "Kids Workout", "Kong Academy", "Margarita Dendrinou", "Matthew Wood (PE & Brain Breaks)", "P.E. with Mr. G", "PE Bowman", "PE with Coach Smith", "PHABulous Kids", "PhonicsMan", "REFLEX RUN", "RSD Online", "Sweat Kids TV"]);
+  function isScreenAct(a) {
+    if (a._scr !== undefined) return a._scr;
+    const vid = (a.equipment || []).includes("음악·영상 기기");
+    const rule = SCREEN_RULE_RX.test(a.rules || ""), t = a.title || "";
+    a._scr = vid && (SCREEN_CH.has(a.channel) ? (rule || SCREEN_TITLE_RX.test(t)) : (rule && (SCREEN_TITLE_RX.test(t) || /따라|트레이닝|타바타|홈트|워크아웃|운동 게임|회피|리듬/.test(t))));
+    return a._scr;
+  }
   const RAIN_RX = /우천|실내|비오는날|비올때|비가오|雨の日|雨天|室内|rainyday|rainy-day|indoor/;
   let visibleLimit = 36;
   let activeModalId = null;
@@ -3825,6 +3837,7 @@
     selectedStages.forEach(v => list.push({ k: "stage", v, label: tTerm("stage", v) }));
     if (!selectedEquipments.has("전체")) Array.from(selectedEquipments).forEach(eq => list.push({ k: "eq", v: eq, label: tTerm("equipment", eq) }));
     selectedPlaces.forEach(v => list.push({ k: "place", v, label: tTerm("place", v) }));
+    if (screenMode) list.push({ k: "screen", label: (XUI[currentLang] || XUI.ko).presets.screen });
     if (rainMode) list.push({ k: "rain", label: "☔ " + ((XUI[currentLang] || XUI.ko).presets.rain) });
     if (val("sizeSelect") && val("sizeSelect") !== "전체 인원") list.push({ k: "size", label: tTerm("size", val("sizeSelect")) });
     if (val("gradeSelect") && val("gradeSelect") !== "ALL") list.push({ k: "grade", label: tTerm("grade", val("gradeSelect")) });
@@ -3881,6 +3894,7 @@
     else if (c.k === "stage") toggleStage(c.v);
     else if (c.k === "eq") toggleEquipment(c.v);
     else if (c.k === "place") selectPlace(c.v);
+    else if (c.k === "screen") { screenMode = false; renderFilterChips(); resetPageAndRender(); }
     else if (c.k === "rain") { rainMode = false; renderFilterChips(); resetPageAndRender(); }
     else if (c.k === "size") setSel("sizeSelect", "전체 인원");
     else if (c.k === "grade") setSel("gradeSelect", "ALL");
@@ -3909,7 +3923,7 @@
       rankSeasonMode: { A: "작년 이맘때 반응이 많았던 수업이에요.", B: "최근 한 달 반응에 이맘때 어울림을 더했어요.", C: "아직 기록이 쌓이는 중이라 이맘때 어울리는 수업을 골랐어요. 1년 뒤부터는 작년 이맘때 반응으로 골라요." },
       rankWhy: { e: ["", "겨울·전통놀이", "설날·전통놀이", "새 학기 친해지기", "봄 달리기·줄넘기", "운동회", "여름 물놀이", "장마철·물놀이", "여름 놀이", "2학기 친해지기", "가을 운동회", "실내 뉴스포츠", "겨울·연말"],
         s: ["", "겨울 실내", "겨울 실내", "몸풀기", "봄 운동장", "봄 운동장", "초여름 운동장", "장마철 실내", "한여름 실내", "가을 운동장", "가을 운동장", "늦가을 실내", "겨울 실내"] },
-      presets: { warm: "❄️ 추운 날 몸 데우기", rain: "비 오는 날 (교실·실내·우천)", none: "준비물 없이", short: "10분 자투리", ice: "학기 초 친해지기", low: "저학년", field: "운동장에서 다 같이" },
+      presets: { warm: "❄️ 추운 날 몸 데우기", rain: "비 오는 날 (교실·실내·우천)", screen: "📺 TV 화면 보며 하기", none: "준비물 없이", short: "10분 자투리", ice: "학기 초 친해지기", low: "저학년", field: "운동장에서 다 같이" },
       packTitle: "수업 꾸러미", packSharedTitle: "받은 수업 꾸러미",
       packSub: "활동을 이어 붙여 한 차시를 만들어요. 분을 고치면 합계가 바뀌어요.",
       packSharedSub: "다른 선생님이 보낸 꾸러미예요. 내 꾸러미로 담아 고칠 수 있어요.",
@@ -3946,7 +3960,7 @@
       rankSeasonMode: { A: "Lessons teachers reacted to most around this time last year.", B: "Last month's reactions plus seasonal fit.", C: "Records are still building, so these suit this time of year. From next year, last year's reactions will decide." },
       rankWhy: { e: ["", "Winter & traditional games", "New Year traditional games", "New-term icebreakers", "Spring running & rope", "Sports day", "Summer water play", "Rainy-season & water play", "Summer games", "New-term icebreakers", "Autumn sports day", "Indoor new sports", "Winter & holidays"],
         s: ["", "Winter indoors", "Winter indoors", "Warm-ups", "Spring outdoors", "Spring outdoors", "Early-summer outdoors", "Rainy-day indoors", "Midsummer indoors", "Autumn outdoors", "Autumn outdoors", "Late-autumn indoors", "Winter indoors"] },
-      presets: { warm: "❄️ Cold-day warm-ups", rain: "Rainy day (classroom & indoor)", none: "No equipment", short: "10-min filler", ice: "Back-to-school icebreakers", low: "Grades 1–2", field: "Whole class outdoors" },
+      presets: { warm: "❄️ Cold-day warm-ups", rain: "Rainy day (classroom & indoor)", screen: "📺 Follow the screen", none: "No equipment", short: "10-min filler", ice: "Back-to-school icebreakers", low: "Grades 1–2", field: "Whole class outdoors" },
       packTitle: "Lesson plan", packSharedTitle: "Shared lesson plan",
       packSub: "Chain activities into one lesson. Edit the minutes to change the total.",
       packSharedSub: "A teacher shared this plan. Add it to your own plan to edit it.",
@@ -3982,7 +3996,7 @@
       rankSeasonMode: { A: "昨年の今ごろ反応が多かった授業です。", B: "最近1か月の反応に季節の合い具合を加えました。", C: "記録を集めている途中なので、今の時期に合う授業を選びました。1年後からは昨年の今ごろの反応で選びます。" },
       rankWhy: { e: ["", "冬・伝承遊び", "正月・伝承遊び", "新学期の仲間づくり", "春のかけっこ・なわとび", "運動会", "夏の水遊び", "梅雨・水遊び", "夏の遊び", "2学期の仲間づくり", "秋の運動会", "室内ニュースポーツ", "冬・年末"],
         s: ["", "冬の室内", "冬の室内", "体ほぐし", "春の運動場", "春の運動場", "初夏の運動場", "梅雨の室内", "真夏の室内", "秋の運動場", "秋の運動場", "晩秋の室内", "冬の室内"] },
-      presets: { warm: "❄️ 寒い日のウォームアップ", rain: "雨の日（教室・室内）", none: "用具なし", short: "10分すきま時間", ice: "学期はじめの仲間づくり", low: "低学年", field: "運動場で全員で" },
+      presets: { warm: "❄️ 寒い日のウォームアップ", rain: "雨の日（教室・室内）", screen: "📺 画面を見ながら", none: "用具なし", short: "10分すきま時間", ice: "学期はじめの仲間づくり", low: "低学年", field: "運動場で全員で" },
       packTitle: "授業セット", packSharedTitle: "共有された授業セット",
       packSub: "活動をつないで1時間の授業にします。分を直すと合計が変わります。",
       packSharedSub: "他の先生が共有したセットです。自分のセットに追加して編集できます。",
@@ -4351,6 +4365,7 @@
 
   const PRESETS = [
     { k: "rain", apply: () => { rainMode = true; } , test: () => rainMode },
+    { k: "screen", apply: () => { screenMode = true; } , test: () => screenMode },
     { k: "none", apply: () => { selectedEquipments = new Set(["없음(맨손)"]); }, test: () => selectedEquipments.size === 1 && selectedEquipments.has("없음(맨손)") },
     { k: "short", apply: () => { document.getElementById("slotSelect").value = "도입·자투리"; }, test: () => document.getElementById("slotSelect").value === "도입·자투리" },
     { k: "ice", apply: () => { selectedPlayModes = new Set(["협동 미션"]); }, test: () => selectedPlayModes.size === 1 && selectedPlayModes.has("협동 미션") },
@@ -4942,6 +4957,7 @@
     selectedEquipments = new Set(["전체"]);
     selectedPlaces = new Set();
     rainMode = false;
+    screenMode = false;
     visibleLimit = 36;
     document.getElementById("searchInput").value = "";
     document.getElementById("sizeSelect").value = "전체 인원";
@@ -5081,6 +5097,7 @@
       if (selectedSportTypes.size && !act.sportTypes.some(v => selectedSportTypes.has(v))) return false;
       if (selectedStages.size && !act.lessonStages.some(v => selectedStages.has(v))) return false;
       if (selectedPlaces.size && !act.place.some(v => selectedPlaces.has(v))) return false;
+      if (screenMode && !isScreenAct(act)) return false;
       if (rainMode && !act.place.includes("교실")) { const si = getActivitySearchIndex(act); if (!RAIN_RX.test(si.title + " " + si.rules)) return false; }
       if (sizeVal !== "전체 인원" && act.groupSize !== sizeVal) return false;
       if (gradeVal !== "ALL" && !act.gradeGroup.includes(gradeVal)) return false;
@@ -5241,7 +5258,7 @@
             ${thumbHtml}
             <div class="card-header">
               <div class="card-cats">
-                ${doneSet.has(act.id) ? `<span class="done-tag">${doneT().badge}</span>` : ""}<span class="country-tag">${tTerm('country', act.country || '한국')}</span>
+                ${doneSet.has(act.id) ? `<span class="done-tag">${doneT().badge}</span>` : ""}${isScreenAct(act) ? `<span class="done-tag" title="TV·프로젝터 화면을 보며 하는 활동">📺</span>` : ""}<span class="country-tag">${tTerm('country', act.country || '한국')}</span>
                 <span class="cat-tag">${tTerm('curriculum', act.curriculumArea)}</span>
                 ${categoryLabels(act, 2).map(t => `<span class="cat-tag">${escapeHtml(t)}</span>`).join("")}
               </div>
