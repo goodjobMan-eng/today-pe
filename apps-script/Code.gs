@@ -88,6 +88,7 @@ function doGet(e) {
     if (action === 'reviewSources') return json_(reviewSources_());       // 데이터 발행용: 지금 파일 + 연도별 보관 파일 목록
     if (action === 'counts') { const visit = logVisit_(e.parameter); return json_({ ok: true, at: now_(), likes: countMap_('likes'), saves: countMap_('saves'), visit: visit }); }
     if (action === 'visitStats') return json_(visitStats_(e.parameter));   // 날짜별 방문 기기 수
+    if (action === 'retention') return json_(retentionStats_(e.parameter)); // 첫 방문일별 재방문율 (3·7·14일 안에 다시 온 비율)
     if (action === 'reactionMonths') return json_(reactionMonths_());       // 데이터 발행용: 월별 추천·저장 수 (기기 번호 없음)
     if (action === 'recent') return json_(recentReviews_(e.parameter)); // 사이트용: 마지막 발행 이후 새 후기만
     return json_({ ok: false, error: 'unknown action' });
@@ -1277,4 +1278,55 @@ function visitStats_(p) {
     if (r[4] === 'Y') o.first++;
   });
   return { ok: true, days: Object.keys(by).sort().map(d => ({ date: d, visitors: Object.keys(by[d].devices).length, first: by[d].first })) };
+}
+
+/* 첫 방문일별 재방문율
+   「방문」 탭에는 기기 번호가 날짜마다 한 줄씩 쌓여 있다. 기기가 처음 나타난 날을 그 기기의 첫 방문일로 보고,
+   같은 날 처음 온 기기(코호트)가 이후 3일·7일·14일 안에 다시 왔는지 센다. 사이트(index.html)는 고치지 않아도 된다.
+   - 아직 기간이 안 지난 코호트의 해당 칸은 null (예: 오늘 첫 방문한 기기의 7일 재방문)
+   - 기록 첫날(맨 앞 날짜)의 '신규'는 그 전부터 오던 기기가 섞여 있어 base:true 로 표시
+   호출: ?action=retention&days=30 (days = 최근 며칠의 코호트를 볼지, 기본 30) */
+function retentionFrom_(rows, days, todayStr) {
+  const dayNum = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : null; };
+  const devDays = {};            // 기기 -> { 날짜번호: 1 }
+  let firstLogDay = null;
+  rows.forEach(r => {
+    const d = dayNum(r[0]), dev = String(r[2] || '').trim();
+    if (d === null || !dev) return;
+    (devDays[dev] || (devDays[dev] = {}))[d] = 1;
+    if (firstLogDay === null || d < firstLogDay) firstLogDay = d;
+  });
+  const today = dayNum(todayStr);
+  const fmt = n => { const x = new Date(n * 86400000); return x.getUTCFullYear() + '-' + ('0' + (x.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + x.getUTCDate()).slice(-2); };
+  const since = today - days + 1;
+  const WIN = [3, 7, 14];
+  const co = {};                 // 첫 방문일 -> { n, back:{3,7,14}, again }
+  Object.keys(devDays).forEach(dev => {
+    const ds = Object.keys(devDays[dev]).map(Number).sort((a, b) => a - b);
+    const f = ds[0];
+    if (f < since) return;
+    const c = co[f] || (co[f] = { n: 0, back: { 3: 0, 7: 0, 14: 0 }, again: 0 });
+    c.n++;
+    WIN.forEach(w => { if (ds.some(x => x > f && x <= f + w)) c.back[w]++; });
+    if (ds.length >= 3) c.again++;   // 첫 방문 뒤로 이틀 이상 더 온 기기
+  });
+  return Object.keys(co).map(Number).sort((a, b) => a - b).map(f => {
+    const c = co[f], o = { date: fmt(f), newDevices: c.n, base: f === firstLogDay };
+    WIN.forEach(w => {
+      const ready = today >= f + w;   // 그 기간이 다 지난 코호트만 비율 계산
+      o['back' + w] = ready ? c.back[w] : null;
+      o['rate' + w] = ready && c.n ? Math.round(c.back[w] * 1000 / c.n) / 10 : null;
+    });
+    o.visitedAgainTwice = today >= f + 14 ? c.again : null;
+    return o;
+  });
+}
+
+function retentionStats_(p) {
+  const days = Math.min(120, Math.max(1, Number(p && p.days) || 30));
+  const sh = ss_().getSheetByName(VISIT_TAB);
+  if (!sh || sh.getLastRow() < 2) return { ok: true, cohorts: [] };
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, 5).getDisplayValues();
+  const todayStr = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  return { ok: true, today: todayStr, cohorts: retentionFrom_(v, days, todayStr) };
 }
