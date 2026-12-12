@@ -5,28 +5,29 @@
  "text": {
   "ko": {
    "title": "❄️ 눈 오는 한 주, 눈 놀이 체육",
-   "sub": "눈밭 놀이·눈싸움·눈사람·썰매·겨울 술래잡기를 골고루 — 매일 3개씩",
+   "sub": "진짜 눈밭 놀이(눈 피자 술래잡기·눈덩이 표적)와 강당에서 하는 눈싸움·썰매 놀이 — 매일 3개씩",
    "all": "이번 주 눈 놀이 {n}개 모두 보기",
    "list": "눈 오는 한 주, 눈 놀이 체육"
   },
   "en": {
    "title": "❄️ Snowy week: snow-day PE",
-   "sub": "Snow games, snowball fights, snowmen, sleds and winter tag — 3 a day",
+   "sub": "Real-snow games (snow pizza tag, snowball targets) plus gym snowball and sled games — 3 a day",
    "all": "See all {n} this week",
    "list": "Snowy-week PE games"
   },
   "ja": {
    "title": "❄️ 雪の一週間、雪あそび体育",
-   "sub": "雪あそび・雪合戦・雪だるま・そり・冬の鬼ごっこをバランスよく — 毎日3つ",
+   "sub": "本物の雪あそび（雪ピザ鬼・雪玉的当て）と体育館での雪合戦・そりあそび — 毎日3つ",
    "all": "今週の雪あそび{n}件をすべて見る",
    "list": "雪の一週間、雪あそび体育"
   }
  },
  "ids": [
+  "pe-04200",
+  "pe-04577",
   "pe-04659",
   "pe-09614",
   "pe-07272",
-  "pe-04200",
   "pe-04631",
   "pe-05197",
   "pe-04956",
@@ -35,7 +36,6 @@
   "pe-05115",
   "pe-04608",
   "pe-01485",
-  "pe-04577",
   "pe-01712",
   "pe-06837",
   "pe-10114",
