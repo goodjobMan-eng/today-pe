@@ -1,48 +1,42 @@
 {
  "from": "2026-12-12",
  "to": "2026-12-20",
- "reason": "다음 주 수요일(12/16) 눈 예보 — 월·화는 강당 눈싸움·눈사람·썰매 놀이로 분위기 띄우고, 수요일은 진짜 눈밭 놀이 (교수님 요청 12/12)",
+ "reason": "수요일(12/16) 눈 예보 — 진짜 눈으로 할 수 있는 활동만(눈밭 촬영 2개 + 눈덩이·눈사람을 실제 눈으로 바꿔 하는 던지기·쌓기·술래잡기). 썰매·교실 종이눈 제외 (교수님 요청 12/12)",
  "text": {
   "ko": {
-   "title": "❄️ 눈 오는 한 주, 눈 놀이 체육",
-   "sub": "진짜 눈밭 놀이(눈 피자 술래잡기·눈덩이 표적)와 강당에서 하는 눈싸움·썰매 놀이 — 매일 3개씩",
-   "all": "이번 주 눈 놀이 {n}개 모두 보기",
-   "list": "눈 오는 한 주, 눈 놀이 체육"
+   "title": "❄️ 눈 오면 운동장으로!",
+   "sub": "눈 쌓인 운동장에서 — 눈덩이 던지기·눈사람 쌓기·눈밭 술래잡기 (공·콘 대신 진짜 눈으로) · 매일 3개씩",
+   "all": "눈 오는 날 활동 {n}개 모두 보기",
+   "list": "눈 오는 날 운동장 활동"
   },
   "en": {
-   "title": "❄️ Snowy week: snow-day PE",
-   "sub": "Real-snow games (snow pizza tag, snowball targets) plus gym snowball and sled games — 3 a day",
-   "all": "See all {n} this week",
-   "list": "Snowy-week PE games"
+   "title": "❄️ Snow day? Head outside!",
+   "sub": "On the snowy field — snowball throws, snowman builds and snow tag (use real snow instead of balls and cones) · 3 a day",
+   "all": "See all {n} snow-day games",
+   "list": "Snow-day outdoor games"
   },
   "ja": {
-   "title": "❄️ 雪の一週間、雪あそび体育",
-   "sub": "本物の雪あそび（雪ピザ鬼・雪玉的当て）と体育館での雪合戦・そりあそび — 毎日3つ",
-   "all": "今週の雪あそび{n}件をすべて見る",
-   "list": "雪の一週間、雪あそび体育"
+   "title": "❄️ 雪が降ったら校庭へ！",
+   "sub": "雪の校庭で — 雪玉投げ・雪だるま作り・雪の鬼ごっこ（ボールやコーンの代わりに本物の雪で）· 毎日3つ",
+   "all": "雪の日の活動{n}件をすべて見る",
+   "list": "雪の日の校庭あそび"
   }
  },
  "ids": [
-  "pe-07272",
-  "pe-05197",
+  "pe-04608",
+  "pe-06866",
   "pe-03951",
-  "pe-01712",
-  "pe-01485",
-  "pe-10114",
+  "pe-05197",
+  "pe-07272",
+  "pe-06837",
   "pe-04659",
   "pe-04631",
-  "pe-03294",
+  "pe-01353",
   "pe-09614",
-  "pe-04608",
-  "pe-06012",
+  "pe-01712",
+  "pe-04956",
   "pe-04200",
   "pe-04577",
-  "pe-04956",
-  "pe-05115",
-  "pe-03949",
-  "pe-06866",
-  "pe-07893",
-  "pe-06837",
-  "pe-01353"
+  "pe-05115"
  ]
 }
