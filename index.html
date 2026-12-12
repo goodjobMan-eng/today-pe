@@ -5134,13 +5134,17 @@
         const idx = getActivitySearchIndex(act);
         let score = 0;
         for (let i = 0; i < termCandidates.length; i++) {
-          let termMatched = false;
+          // 한 낱말에서는 가장 잘 맞은 후보 하나만 점수로 친다(비슷한 말이 여러 개 걸렸다고 위로 올라가지 않게)
+          let best = 0;
           for (const c of termCandidates[i]) {
-            if (idx.title.includes(c.text)) { score += 100 * c.weight; termMatched = true; }
-            else if (idx.channel.includes(c.text)) { score += 80 * c.weight; termMatched = true; }
-            else if (idx.rules.includes(c.text)) { score += 60 * c.weight; termMatched = true; }
+            let v = 0;
+            if (idx.title.includes(c.text)) v = 100 * c.weight;
+            else if (idx.channel.includes(c.text)) v = 80 * c.weight;
+            else if (idx.rules.includes(c.text)) v = 60 * c.weight;
+            if (v > best) best = v;
           }
-          if (!termMatched) return false;
+          if (!best) return false;
+          score += best;
         }
         matchScoreMap[act.id] = score;
       }
@@ -5159,6 +5163,8 @@
         if (d) return d;
       }
       if (termCandidates.length > 0) {
+        // 검색에서도 TV 화면 활동은 결과 뒤쪽으로
+        if (!screenMode) { const d = (isScreenAct(a) ? 1 : 0) - (isScreenAct(b) ? 1 : 0); if (d) return d; }
         const sA = matchScoreMap[a.id] || 0;
         const sB = matchScoreMap[b.id] || 0;
         if (sB !== sA) return sB - sA;
