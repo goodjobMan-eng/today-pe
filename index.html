@@ -3451,7 +3451,7 @@
   function loadWeekPick() {
     fetch("data/week-pick.json?v=" + new Date().toISOString().slice(0, 13), { cache: "no-cache" })
       .then(r => r.ok ? r.json() : null)
-      .then(j => { if (j) { weekPick = j; todayCache = null; renderPresets(); if (activities.length) renderActivities(); } })
+      .then(j => { if (j && Array.isArray(j.weeks)) { const d = String(kstDayKey()).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3"); j = j.weeks.find(w => d >= w.from && d <= w.to) || null; } if (j) { weekPick = j; todayCache = null; renderPresets(); if (activities.length) renderActivities(); } })
       .catch(() => {});
   }
   function loadReviewSummary() {
