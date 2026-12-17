@@ -880,6 +880,18 @@
       border-bottom-color: var(--text-primary);
     }
 
+    /* 사용성 개선(12/17): 부제목·간단히 보기·오늘 추천 정보 줄 */
+    .card-subtitle { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; margin: -4px 0 8px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-mini { display: none; font-size: 12.5px; color: var(--text-secondary, #475569); margin-top: 4px; }
+    #cardsGrid.compact .card-desc, #cardsGrid.compact .card-meta-table, #cardsGrid.compact .card-ai-line, #cardsGrid.compact .card-footer, #cardsGrid.compact .card-subtitle { display: none !important; }
+    #cardsGrid.compact .card-mini { display: block; }
+    #cardsGrid.compact .card { padding: 10px; }
+    #cardsGrid.compact .card-thumb { max-width: 132px; }
+    .btn-compact { height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-compact[aria-pressed="true"] { background: var(--text-primary, #0f172a); color: #fff; border-color: transparent; }
+    .today-item .tm { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .sync-status { display: none !important; }
+    @media (max-width: 1023px) { .popular-row.returning { display: none; } }
     .sync-status {
       font-size: 12px;
       color: var(--text-muted);
@@ -1478,6 +1490,7 @@
       </div>
       <div class="results-right">
         <select id="sortSelect" class="sort-select" onchange="resetPageAndRender()" aria-label="정렬"></select>
+        <button type="button" class="btn-compact" id="btnCompact" onclick="toggleCompact()" aria-pressed="false">간단히 보기</button>
         <button type="button" class="btn-saved-filter" id="btnSavedFilter" onclick="toggleSavedOnly()" aria-pressed="false"></button>
         <button type="button" class="btn-draw" id="btnDraw" onclick="drawActivity()">오늘 체육 뭐 하지? 뽑기</button>
         <button class="btn-propose" id="btnProposeText" onclick="openAddActivityModal()">새 체육 수업 제안 신청</button>
@@ -4424,6 +4437,8 @@
     row.setAttribute("aria-label", x.presetLabel);
     const intro = document.getElementById("siteIntro");
     if (intro) intro.hidden = visitCountForIntro() > 3;
+    const pr = document.querySelector(".popular-row");
+    if (pr) pr.classList.toggle("returning", visitCountForIntro() > 3);
     if (intro) intro.textContent = ({ ko: "비 오는 날·준비물 없을 때·10분 남을 때, 오늘 할 체육을 10초 만에 고르세요.",
       en: "Rainy day, no equipment, 10 minutes left? Find today's PE lesson in seconds.",
       ja: "雨の日・用具なし・10分あまった時、今日の体育をすぐに選べます。" })[currentLang] || "";
@@ -4920,6 +4935,29 @@
     const m = currentMonth();
     return SEASON_WORDS.some(w => w.re.test(t) && !w.m.includes(m));
   }
+  // 긴 제목을 「본 제목 — 설명」으로 나눠, 카드에는 본 제목을 크게·설명을 작게
+  function splitTitle(t) {
+    t = String(t || "");
+    const i = t.indexOf(" — ");
+    if (i > 3) return [t.slice(0, i).trim(), t.slice(i + 3).trim()];
+    return [t, ""];
+  }
+  // 한눈에 보는 정보: 장소 · 준비물 · 시간 · 학년
+  function quickInfo(a) {
+    const place = (a.place || []).map(p => tTerm("place", p)).join("·");
+    const eq = (a.equipment || []).slice(0, 2).map(k => tTerm("equipment", k)).join(", ");
+    const min = defaultMinutes(a) + ({ ko: "분", en: " min", ja: "分" }[currentLang] || "분");
+    const ns = (String(a.gradeGroup || "").match(/\d+/g) || []).map(Number);
+    const gr = ns.length ? (Math.min(...ns) === Math.max(...ns) ? Math.min(...ns) : Math.min(...ns) + "~" + Math.max(...ns)) + ({ ko: "학년", en: "th gr.", ja: "年" }[currentLang] || "학년") : "";
+    return [place, eq, min, gr].filter(Boolean).join(" · ");
+  }
+  let compactView = false;
+  try { compactView = localStorage.getItem("compactView") === "1"; } catch (e) {}
+  function toggleCompact() {
+    compactView = !compactView;
+    try { localStorage.setItem("compactView", compactView ? "1" : "0"); } catch (e) {}
+    renderActivities();
+  }
   function renderTodayPicks(show) {
     const el = document.getElementById("todayPicks");
     if (!el) return;
@@ -4939,7 +4977,7 @@
     el.innerHTML = `${head}
       <div class="today-list">${picks.map(p => `<button type="button" class="today-item" onclick="openDetailModal('${escapeHtml(p.a.id)}')">
         <img src="https://i.ytimg.com/vi/${p.a.videoId}/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-        <span class="tw"><span class="tl">${label(p)}</span><br><span class="tt">${escapeHtml(getLocalizedField(p.a, "title"))}</span></span></button>`).join("")}</div>`;
+        <span class="tw"><span class="tl">${label(p)}</span><br><span class="tt">${escapeHtml(splitTitle(getLocalizedField(p.a, "title"))[0])}</span><span class="tm">${escapeHtml(quickInfo(p.a))}</span></span></button>`).join("")}</div>`;
   }
 
   function openWeekList() {
@@ -5271,6 +5309,9 @@
       loadMoreWrap.style.display = "none";
     }
 
+    grid.classList.toggle("compact", compactView);
+    const bc = document.getElementById("btnCompact");
+    if (bc) { bc.setAttribute("aria-pressed", compactView ? "true" : "false"); bc.textContent = compactView ? ({ ko: "자세히 보기", en: "Detailed view", ja: "詳しく表示" }[currentLang] || "자세히 보기") : ({ ko: "간단히 보기", en: "Compact view", ja: "シンプル表示" }[currentLang] || "간단히 보기"); }
     grid.innerHTML = slice.map(act => {
       const st = computeAiStats(act);
       const locTitle = getLocalizedField(act, "title");
@@ -5278,7 +5319,9 @@
       const tagNames = (act.equipment || []).map(k => tTerm("equipment", k)).join(", ");
       const locEquip = `${getLocalizedField(act, "equipmentDetail")} (${tagNames})`;
 
-      const titleHtml = highlightText(escapeHtml(locTitle), rawQuery);
+      const [tMain, tSub] = splitTitle(locTitle);
+      const titleHtml = highlightText(escapeHtml(tMain), rawQuery);
+      const subHtml = tSub ? highlightText(escapeHtml(tSub), rawQuery) : "";
       const rulesHtml = highlightText(escapeHtml(locRules), rawQuery);
       const equipHtml = highlightText(escapeHtml(locEquip), rawQuery);
       const extraContentMatchHtml = "";
@@ -5304,6 +5347,8 @@
             </div>
 
             <h3 class="card-title">${titleHtml}</h3>
+            ${subHtml ? `<p class="card-subtitle">${subHtml}</p>` : ""}
+            <div class="card-mini">${escapeHtml(quickInfo(act))}</div>
             <p class="card-desc" style="${rawQuery ? '-webkit-line-clamp: 3;' : ''}">${rulesHtml}</p>
             ${extraContentMatchHtml}
 
@@ -5314,9 +5359,8 @@
               <div class="meta-item"><span class="meta-key">${ui.metaGrade}</span><span class="meta-val">${st.bestGrade}</span></div>
             </div>
 
-            ${st.avgDuration === null && st.avgFit === "-" ? "" : `<div class="card-ai-line">
-              <span>${st.avgDuration === null ? ui.aiCardNoData : ui.aiCardSummary(st.avgDuration, st.recommendedSession)}</span>
-              <span>${ui.aiCardFit(st.avgFit)}</span>
+            ${st.avgDuration === null ? "" : `<div class="card-ai-line">
+              <span>${({ ko: d => `⏱ 약 <strong>${d}분</strong>`, en: d => `⏱ About <strong>${d} min</strong>`, ja: d => `⏱ 約 <strong>${d}分</strong>` }[currentLang] || (d => `⏱ 약 ${d}분`))(st.avgDuration)}</span>
             </div>`}
           </div>
 
