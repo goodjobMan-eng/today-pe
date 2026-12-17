@@ -1395,6 +1395,10 @@
         </div>
       </div>
       <div class="filter-line">
+        <div class="filter-label" id="lblScreen">수업 방식</div>
+        <div class="chip-group" id="screenChips"></div>
+      </div>
+      <div class="filter-line">
         <div class="filter-label" id="lblCountry">국가별 수업</div>
         <div class="chip-group" id="countryChips"></div>
       </div>
@@ -3607,7 +3611,21 @@
     };
   }
 
+  // 사이드바(필터) 「수업 방식」: 직접 하는 활동 / TV 화면 보며 하기(브레인 브레이크·런·프리즈 영상)
+  let screenCountCache = null;
+  function setScreenMode(v) { screenMode = !!v; renderFilterChips(); renderPresets(); resetPageAndRender(); }
+  function renderScreenChips() {
+    const el = document.getElementById("screenChips"); if (!el) return;
+    if (screenCountCache === null && activities.length) screenCountCache = activities.filter(isScreenAct).length;
+    const n = screenCountCache ? " (" + screenCountCache.toLocaleString() + ")" : "";
+    const L = ({ ko: ["직접 몸으로 하는 수업", "📺 TV 화면 보며 하기"], en: ["Hands-on activities", "📺 Follow the screen"], ja: ["体を動かす活動", "📺 画面を見ながら"] })[currentLang] || ["직접 몸으로 하는 수업", "📺 TV 화면 보며 하기"];
+    const lbl = document.getElementById("lblScreen");
+    if (lbl) lbl.textContent = ({ ko: "수업 방식", en: "Lesson type", ja: "授業の形" })[currentLang] || "수업 방식";
+    el.innerHTML = `<span class="chip ${!screenMode ? 'active' : ''}" onclick="setScreenMode(false)">${L[0]}</span>` +
+      `<span class="chip ${screenMode ? 'active' : ''}" onclick="setScreenMode(true)">${L[1]}${n}</span>`;
+  }
   function renderFilterChips() {
+    renderScreenChips();
     document.getElementById("countryChips").innerHTML = COUNTRY_OPTIONS.map(c =>
       `<span class="chip ${selectedCountry === c ? 'active' : ''}" onclick="selectCountry('${c}')">${tTerm('country', c)}</span>`
     ).join("");
@@ -5067,6 +5085,7 @@
   }
 
   function renderActivities() {
+    renderScreenChips();
     if (_equipCountCache.n !== activities.length) renderFilterChips(); // 데이터가 새로 들어오면 교구 개수·순서 갱신
     const ui = UI_I18N[currentLang];
     if (!dataReady) {
