@@ -891,7 +891,7 @@
     .btn-compact[aria-pressed="true"] { background: var(--text-primary, #0f172a); color: #fff; border-color: transparent; }
     .today-item .tm { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
     .sync-status { display: none !important; }
-    @media (max-width: 1023px) { .popular-row.returning { display: none; } }
+    @media (max-width: 1023px) { .popular-row.returning #popularKeywordsWrap, .popular-row.returning .popular-label { display: none; } }
     .sync-status {
       font-size: 12px;
       color: var(--text-muted);
@@ -4384,7 +4384,7 @@
     }
     document.getElementById("rankNote").textContent = items.length ? note : x.rankEmpty;
     document.getElementById("rankList").innerHTML = items.map((it, i) =>
-      `<li><button type="button" class="rank-item" onclick="openFromRank('${escapeHtml(it.a.id)}')"><span class="rank-no">${i + 1}</span><span class="rank-name">${escapeHtml(it.a.title || "")}</span><span class="rank-pts">${escapeHtml(it.s > 0 ? x.rankPts(it.s) : rankWhyText(it.w))}</span></button></li>`).join("");
+      `<li><button type="button" class="rank-item" onclick="openFromRank('${escapeHtml(it.a.id)}')"><span class="rank-no">${i + 1}</span><span class="rank-name">${escapeHtml(splitTitle(getLocalizedField(it.a, "title") || it.a.title || "")[0])}</span><span class="rank-pts">${escapeHtml(it.s > 0 ? x.rankPts(it.s) : rankWhyText(it.w))}</span></button></li>`).join("");
   }
   function seasonA() { return !!(seasonalData && (seasonalData.mode || "A").includes("A")); }
   function rankWhyText(w) {
