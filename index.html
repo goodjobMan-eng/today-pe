@@ -505,7 +505,10 @@
     }
 
     .propose-bottom { display: none; margin: 20px 0 8px; text-align: center; }
-    .propose-bottom .btn-propose { width: 100%; height: 42px; background: var(--surface); color: var(--blue); border: 1px dashed #93c5fd; border-radius: var(--radius-sm); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    /* 「더 보기」와 헷갈려 잘못 누르지 않게: 충분히 띄우고 작은 글자 링크 모양으로 */
+    .propose-bottom { margin: 56px 0 8px !important; padding-top: 16px; border-top: 1px solid var(--border); }
+    .propose-bottom .propose-hint { font-size: 12.5px; color: var(--text-muted); margin-right: 6px; }
+    .propose-bottom .btn-propose { width: auto; height: auto; padding: 4px 2px; background: none; color: var(--blue); border: 0; border-radius: 0; font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
     .card-meta-table {
       border-top: 1px solid var(--border);
@@ -1478,6 +1481,7 @@
     <div class="popular-row">
       <span class="popular-label" id="popularLabelText">추천 검색어</span>
       <span id="rankPickWrap" hidden></span>
+      <span id="worldPickWrap" hidden></span>
       <span id="recentPickWrap" hidden></span>
       <span id="monthPickWrap" hidden></span>
       <div id="popularKeywordsWrap" class="popular-wrap"></div>
@@ -1516,7 +1520,7 @@
       <button type="button" class="btn-load-more" id="btnLoadMore" onclick="loadMoreItems()"></button>
     </div>
     <div class="list-bridge" id="listBridge" hidden></div>
-    <div class="propose-bottom"><button type="button" class="btn-propose" id="btnProposeBottom" onclick="openAddActivityModal()">새 체육 수업 제안 신청</button></div>
+    <div class="propose-bottom"><span class="propose-hint" id="proposeHint">찾는 수업이 없나요?</span><button type="button" class="btn-propose" id="btnProposeBottom" onclick="openAddActivityModal()">새 체육 수업 제안 신청</button></div>
   </main>
 </div>
 
@@ -3191,7 +3195,9 @@
     const t = listT();
     const allSaved = sharedList.every(id => savedSet.has(id));
     b.hidden = false; g.hidden = false;
-    b.innerHTML = `<div><h2>📦 ${escapeHtml(sharedListTitle || t.def)}</h2><p>${escapeHtml(t.sub(sharedList.length))}</p></div>
+    const isWorld = worldListOn();
+    const wsub = n => (({ ko: `나라마다 아이들이 즐겨 하는 전통 놀이와 스포츠 ${n}가지예요. 카드 위 🌏 표시가 놀이가 생긴 나라예요.`, en: `${n} traditional games and sports kids love around the world. 🌏 shows where each game comes from.`, ja: `世界の子どもたちが楽しむ伝承あそびとスポーツ${n}種類。🌏は発祥の国です。` })[currentLang]);
+    b.innerHTML = `<div><h2>${isWorld ? "" : "📦 "}${escapeHtml(sharedListTitle || t.def)}</h2><p>${escapeHtml(isWorld ? wsub(sharedList.length) : t.sub(sharedList.length))}</p></div>
       ${allSaved ? "" : `<button type="button" class="btn-recommend" onclick="keepSharedList()">${t.keep}</button>`}`;
     g.innerHTML = `<button type="button" onclick="clearSharedList()">${t.more}</button>`;
   }
@@ -3369,6 +3375,7 @@
     document.getElementById("lblSpaceGrade").textContent = ui.lblSpaceGrade;
     document.getElementById("btnProposeText").textContent = ui.proposeBtn;
     document.getElementById("btnProposeBottom").textContent = ui.proposeBtn;
+    { const h = document.getElementById("proposeHint"); if (h) h.textContent = ({ ko: "찾는 수업이 없나요?", en: "Can't find a lesson?", ja: "探している授業がありませんか？" })[currentLang] || "찾는 수업이 없나요?"; }
 
     document.getElementById("modalInfoTitle").textContent = ui.modalInfoTitle;
     document.getElementById("modalRulesTitle").textContent = ui.modalRulesTitle;
@@ -3888,7 +3895,8 @@
     if (showSavedOnly) chips.push({ k: "saved", label: fui.saved });
     if (showMonthOnly) chips.push({ k: "month", label: xui().monthPreset(currentMonth()) });
     if (channelOnly) chips.push({ k: "channel", label: `▶ ${channelOnly}` });
-    if (sharedList) chips.push({ k: "list", label: ({ ko: n => `공유받은 수업 ${n}개`, en: n => `Shared list (${n})`, ja: n => `共有された授業 ${n}件` })[currentLang]?.(sharedList.length) || `공유받은 수업 ${sharedList.length}개` });
+    if (sharedList && worldListOn()) chips.push({ k: "list", label: ({ ko: "🌏 세계 놀이", en: "🌏 World games", ja: "🌏 世界のあそび" })[currentLang] || "🌏 세계 놀이" });
+    else if (sharedList) chips.push({ k: "list", label: ({ ko: n => `공유받은 수업 ${n}개`, en: n => `Shared list (${n})`, ja: n => `共有された授業 ${n}件` })[currentLang]?.(sharedList.length) || `공유받은 수업 ${sharedList.length}개` });
     if (showRecentOnly) chips.push({ k: "recent", label: ({ ko: "최근 본 수업", en: "Recently viewed", ja: "最近見た授業" })[currentLang] || "최근 본 수업" });
     filters.forEach(f => chips.push(f));
     window._activeChips = chips;
@@ -4980,6 +4988,37 @@
         <span class="tw"><span class="tl">${label(p)}</span><br><span class="tt">${escapeHtml(splitTitle(getLocalizedField(p.a, "title"))[0])}</span><span class="tm">${escapeHtml(quickInfo(p.a))}</span></span></button>`).join("")}</div>`;
   }
 
+  // 🌏 세계 놀이 여행(data/world-games.json): 나라별 전통놀이·스포츠 모음. 카드에는 「놀이가 생긴 나라」를 따로 표시
+  let worldGames = null, worldOrigin = {};
+  function worldTitle() { return worldGames ? (worldGames.title[currentLang] || worldGames.title.ko) : ""; }
+  function loadWorldGames() {
+    fetch("data/world-games.json?v=" + new Date().toISOString().slice(0, 13), { cache: "no-cache" })
+      .then(r => r.ok ? r.json() : null)
+      .then(j => { if (j && Array.isArray(j.items)) { worldGames = j; worldOrigin = {}; j.items.forEach(x => { worldOrigin[x[0]] = x; }); renderWorldPick(); } })
+      .catch(() => {});
+  }
+  function renderWorldPick() {
+    const w = document.getElementById("worldPickWrap");
+    if (!w) return;
+    if (!worldGames) { w.hidden = true; return; }
+    w.hidden = false;
+    const lbl = ({ ko: "🌏 세계 놀이", en: "🌏 World games", ja: "🌏 世界のあそび" })[currentLang] || "🌏 세계 놀이";
+    w.innerHTML = `<button type="button" class="month-pick${worldListOn() ? " on" : ""}" onclick="openWorldList()">${lbl}</button>`;
+  }
+  function worldListOn() { return !!(sharedList && worldGames && sharedListTitle === worldTitle()); }
+  function worldBadge(act) {
+    if (!worldListOn() || !worldOrigin[act.id]) return "";
+    const x = worldOrigin[act.id];
+    return `<span class="country-tag" style="background:#ecfdf5;color:#047857">🌏 ${escapeHtml({ ko: x[1], en: x[2], ja: x[3] }[currentLang] || x[1])}</span>`;
+  }
+  function openWorldList() {
+    if (!worldGames) return;
+    const known = new Set(activities.map(a => a.id));
+    sharedList = worldGames.items.map(x => x[0]).filter(id => known.has(id));
+    sharedListTitle = worldTitle();
+    resetPageAndRender();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   function openWeekList() {
     if (!weekPick) return;
     const known = new Set(activities.map(a => a.id));
@@ -5270,7 +5309,7 @@
     lastFiltered = filtered;
     renderPresets();
     renderMonthPick();
-    renderRankPick();
+    renderRankPick(); renderWorldPick();
 
     const grid = document.getElementById("cardsGrid");
     const loadMoreWrap = document.getElementById("loadMoreWrap");
@@ -5339,7 +5378,7 @@
             ${thumbHtml}
             <div class="card-header">
               <div class="card-cats">
-                ${doneSet.has(act.id) ? `<span class="done-tag">${doneT().badge}</span>` : ""}${isScreenAct(act) ? `<span class="done-tag" title="TV·프로젝터 화면을 보며 하는 활동">📺</span>` : ""}<span class="country-tag">${tTerm('country', act.country || '한국')}</span>
+                ${doneSet.has(act.id) ? `<span class="done-tag">${doneT().badge}</span>` : ""}${isScreenAct(act) ? `<span class="done-tag" title="TV·프로젝터 화면을 보며 하는 활동">📺</span>` : ""}${worldBadge(act) || `<span class="country-tag">${tTerm('country', act.country || '한국')}</span>`}
                 <span class="cat-tag">${tTerm('curriculum', act.curriculumArea)}</span>
                 ${categoryLabels(act, 2).map(t => `<span class="cat-tag">${escapeHtml(t)}</span>`).join("")}
               </div>
@@ -6916,7 +6955,7 @@
   }
 
   loadData();
-  loadTrending(); loadReviewSummary(); loadWeekPick();
+  loadTrending(); loadReviewSummary(); loadWeekPick(); loadWorldGames();
   setLanguage(currentLang);
   bootData();
 </script>
