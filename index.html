@@ -3196,7 +3196,7 @@
     const allSaved = sharedList.every(id => savedSet.has(id));
     b.hidden = false; g.hidden = false;
     const isWorld = worldListOn();
-    const wsub = n => (({ ko: `나라마다 아이들이 즐겨 하는 전통 놀이와 스포츠 ${n}가지예요. 카드 위 🌏 표시가 놀이가 생긴 나라예요.`, en: `${n} traditional games and sports kids love around the world. 🌏 shows where each game comes from.`, ja: `世界の子どもたちが楽しむ伝承あそびとスポーツ${n}種類。🌏は発祥の国です。` })[currentLang]);
+    const wsub = n => (({ ko: `나라마다 아이들이 즐겨 하는 전통 놀이와 스포츠 ${n}가지예요. 카드 위 🌏 표시는 놀이가 생긴 나라이고, 근대에 만든 종목은 만든 해를 함께 적었어요.`, en: `${n} traditional games and sports kids love around the world. 🌏 shows where each game comes from.`, ja: `世界の子どもたちが楽しむ伝承あそびとスポーツ${n}種類。🌏は発祥の国です。` })[currentLang]);
     b.innerHTML = `<div><h2>${isWorld ? "" : "📦 "}${escapeHtml(sharedListTitle || t.def)}</h2><p>${escapeHtml(isWorld ? wsub(sharedList.length) : t.sub(sharedList.length))}</p></div>
       ${allSaved ? "" : `<button type="button" class="btn-recommend" onclick="keepSharedList()">${t.keep}</button>`}`;
     g.innerHTML = `<button type="button" onclick="clearSharedList()">${t.more}</button>`;
@@ -5009,7 +5009,9 @@
   function worldBadge(act) {
     if (!worldListOn() || !worldOrigin[act.id]) return "";
     const x = worldOrigin[act.id];
-    return `<span class="country-tag" style="background:#ecfdf5;color:#047857">🌏 ${escapeHtml({ ko: x[1], en: x[2], ja: x[3] }[currentLang] || x[1])}</span>`;
+    const o = { ko: x[1], en: x[2], ja: x[3] }[currentLang] || x[1];
+    const k = x.length > 4 ? ({ ko: x[4], en: x[5], ja: x[6] }[currentLang] || x[4]) : "";
+    return `<span class="country-tag" style="background:#ecfdf5;color:#047857">🌏 ${escapeHtml(o)}${k ? " · " + escapeHtml(k) : ""}</span>`;
   }
   function openWorldList() {
     if (!worldGames) return;
