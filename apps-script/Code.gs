@@ -293,13 +293,24 @@ function socialData_() {
 
 /* ----------------------------- 후기 ----------------------------- */
 
+function meaningfulReview_(s) {
+  const t = String(s || '').replace(/[\s.,!?~…·'"()\[\]\-_/\\:;^*+=#@%&|<>]+/g, '');
+  if (!t || /^(없음|없어요|없습니다|무|해당\s*없음|none|n\/a|na|no|nothing|特になし|なし|ok|굿|good)$/i.test(t)) return false;
+  const full = (t.match(/[가-힣ぁ-んァ-ヶ一-龥]/g) || []).length;
+  const latin = (t.match(/[A-Za-z]/g) || []).length;
+  return full + latin / 2 >= 5;
+}
+
 function addReview_(b) {
   const r = b.review || {};
   const activityId = clean_(b.activityId, 40);
   if (!activityId) return { ok: false, error: '수업 정보가 없습니다.' };
-  const caution = clean_(r.caution, 1000);
-  const tip = clean_(r.upgradeTip, 1000);
-  if (!caution && !tip) return { ok: false, error: '내용을 입력해 주세요.' };
+  let caution = clean_(r.caution, 1000);
+  let tip = clean_(r.upgradeTip, 1000);
+  // 자음만·한두 글자·'없음' 같은 내용은 비운 것으로 본다 (사이트 화면과 같은 기준)
+  if (!meaningfulReview_(caution)) caution = '';
+  if (!meaningfulReview_(tip)) tip = '';
+  if (!caution && !tip) return { ok: false, error: '유의사항이나 팁을 한 문장(5글자 이상)으로 적어 주세요.' };
   const lang = LANGS.indexOf(r.lang) >= 0 ? r.lang : 'ko';
   const deviceId = /^[A-Za-z0-9-]{8,64}$/.test(String(b.deviceId || '')) ? String(b.deviceId) : '';
 

@@ -3336,6 +3336,23 @@
     return act[field] || "";
   }
 
+  // 대충 쓴 후기(자음만·한두 글자·'없음' 등)는 내용 없음으로 취급 — 별점·학년 등은 그대로 둠
+  const JUNK_REVIEW_RX = /^(없음|없어요|없습니다|무|해당\s*없음|none|n\/a|na|no|nothing|特になし|なし|ok|굿|good)$/i;
+  function meaningfulReviewText(s) {
+    const t = String(s || "").replace(/[\s.,!?~…·'"()\[\]\-_/\\:;^*+=#@%&|<>]+/g, "");
+    if (!t || JUNK_REVIEW_RX.test(t)) return false;
+    const full = (t.match(/[가-힣ぁ-んァ-ヶ一-龥]/g) || []).length;
+    const latin = (t.match(/[A-Za-z]/g) || []).length;
+    return full + latin / 2 >= 5;
+  }
+  function reviewText(field) {
+    const v = getLocalizedReviewText(field);
+    if (meaningfulReviewText(v)) return v;
+    // 번역본이 짧아졌을 수 있으니 한국어 원문으로 한 번 더 판단
+    if (field && typeof field === "object" && meaningfulReviewText(field.ko)) return v;
+    return "";
+  }
+
   function getLocalizedReviewText(revField) {
     if (!revField) return "";
     if (typeof revField === "object") {
@@ -3625,9 +3642,9 @@
       reviewCount: revs.length,
       gradeCounts,
       bestGrade,
-      latestCaution: getLocalizedReviewText(revs[revs.length - 1].caution),
-      allCautions: revs.map(r => getLocalizedReviewText(r.caution)),
-      allUpgrades: revs.map(r => getLocalizedReviewText(r.upgradeTip))
+      latestCaution: reviewText(revs[revs.length - 1].caution),
+      allCautions: revs.map(r => reviewText(r.caution)).filter(Boolean),
+      allUpgrades: revs.map(r => reviewText(r.upgradeTip)).filter(Boolean)
     };
   }
 
@@ -5556,8 +5573,8 @@
       ? `<div style="font-size:12.5px; color:var(--text-muted); padding:6px 0;">${ui.noReviewsYet}</div>`
       : revs.map(r => {
       const tName = getLocalizedReviewText(r.teacher);
-      const cText = getLocalizedReviewText(r.caution);
-      const uText = getLocalizedReviewText(r.upgradeTip);
+      const cText = reviewText(r.caution);
+      const uText = reviewText(r.upgradeTip);
       const gText = tTerm("grade", r.grade).replace(/\s*\(.*\)$/, "");
       return `
         <div class="review-card">
@@ -5567,6 +5584,7 @@
           </div>
           ${cText ? `<div style="margin-bottom:4px; color:var(--text-secondary); white-space:pre-line;"><strong style="color:var(--text-primary);">${ui.revCautionLabel}</strong> ${escapeHtml(cText)}</div>` : ""}
           ${uText ? `<div style="color:var(--text-secondary); white-space:pre-line;"><strong style="color:var(--text-primary);">${ui.revTipLabel}</strong> ${escapeHtml(uText)}</div>` : ""}
+          ${!cText && !uText ? `<div style="color:var(--text-muted, #999); font-size:13px;">${({ ko: "작성된 내용 없음", en: "No written comment", ja: "コメントなし" })[currentLang] || "작성된 내용 없음"}</div>` : ""}
         </div>
       `;
     }).join("") + moreBtn;
@@ -6287,11 +6305,13 @@
     const ui = UI_I18N[currentLang];
     const btn = document.getElementById("btnSubmitReview");
 
-    const rawCaution = document.getElementById("revCaution").value.trim();
-    const rawTip = document.getElementById("revUpgradeTip").value.trim();
-    // 유의사항·팁 중 하나만 적어도 됨 (작성자 별칭은 비우면 '익명')
+    let rawCaution = document.getElementById("revCaution").value.trim();
+    let rawTip = document.getElementById("revUpgradeTip").value.trim();
+    // 유의사항·팁 중 하나만 적어도 됨 (작성자 별칭은 비우면 '익명'). 자음만·한두 글자는 내용으로 치지 않음
+    if (!meaningfulReviewText(rawCaution)) rawCaution = "";
+    if (!meaningfulReviewText(rawTip)) rawTip = "";
     if (!rawCaution && !rawTip) {
-      showToast(({ ko: "유의사항이나 팁 중 한 줄만 적어 주셔도 돼요.", en: "Just one line — a caution or a tip — is enough.", ja: "注意点かコツのどちらか一行で大丈夫です。" })[currentLang] || "유의사항이나 팁 중 한 줄만 적어 주셔도 돼요.");
+      showToast(({ ko: "다른 선생님께 도움이 되도록 유의사항이나 팁을 한 문장(5글자 이상)으로 적어 주세요.", en: "Please write one helpful sentence — a caution or a tip — for other teachers.", ja: "他の先生の参考になるよう、注意点かコツを一文（5文字以上）で書いてください。" })[currentLang] || "유의사항이나 팁을 한 문장(5글자 이상)으로 적어 주세요.");
       document.getElementById("revUpgradeTip").focus();
       return;
     }
