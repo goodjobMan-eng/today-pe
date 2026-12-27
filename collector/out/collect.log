@@ -31,3 +31,13 @@
 12-26 23:54:08 7 gemini-3.6-flash BkST2fM0ueQ 20s ok
 12-26 23:54:29 8 gemini-3.6-flash fJb9Qs0QMdM 21s ok
 12-26 23:54:29 끝: 이번에 8개 정리
+12-28 00:16:34 대기열 4개 (이미 처리 10810)
+12-28 00:16:34 HTTP 402 gemini-3.6-flash xIVyChGlfik try 0
+12-28 00:16:34 건너뜀 xIVyChGlfik
+12-28 00:16:34 HTTP 402 gemini-3.6-flash iuV_lDuV50k try 0
+12-28 00:16:34 건너뜀 iuV_lDuV50k
+12-28 00:16:34 HTTP 402 gemini-3.6-flash E3UHBO-Ii40 try 0
+12-28 00:16:34 건너뜀 E3UHBO-Ii40
+12-28 00:16:34 HTTP 402 gemini-3.6-flash Vtlg8Zkw__Y try 0
+12-28 00:16:34 건너뜀 Vtlg8Zkw__Y
+12-28 00:16:34 끝: 이번에 0개 정리
