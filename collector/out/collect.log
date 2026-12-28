@@ -41,3 +41,8 @@
 12-28 00:16:34 HTTP 402 gemini-3.6-flash Vtlg8Zkw__Y try 0
 12-28 00:16:34 건너뜀 Vtlg8Zkw__Y
 12-28 00:16:34 끝: 이번에 0개 정리
+12-29 03:56:30 대기열 4개 (이미 처리 10818)
+12-29 03:56:30 HTTP 402 gemini-3.6-flash P1YiDXC2bBQ try 0
+12-29 03:56:30   사유: { "error": { "code": 402, "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Adding funds can also move you to a higher tier with higher rate 
+12-29 03:56:30 HTTP 402 → 키/프로젝트 확인 필요. 대기열은 그대로 두고 멈춤
+12-29 03:56:30 끝: 이번에 0개 정리
