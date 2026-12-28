@@ -43,7 +43,7 @@ done = set(l.strip() for l in open(DONE, encoding='utf-8') if l.strip())
 rows = [l.rstrip('\n').split('\t') for l in open(os.path.join(W, 'queue.tsv'), encoding='utf-8')][1:]
 todo = [r for r in rows if r and r[0].strip() and r[0].strip() not in done]
 log(f'대기열 {len(todo)}개 (이미 처리 {len(done)})')
-mi = 0; n = 0; f403 = 0
+mi = 0; n = 0; f403 = 0; keyfail = False
 for r in todo:
     if time.time() - T0 > BUDGET: log('시간 예산 끝 → 다음 실행 때 이어서'); break
     if mi >= len(MODELS): break
@@ -57,6 +57,10 @@ for r in todo:
             except urllib.error.HTTPError as e:
                 code = e.code; msg = e.read().decode(errors='replace')
                 log(f'HTTP {code} {model} {v} try {att}')
+                if code not in (429,) and msg: log('  사유: ' + ' '.join(msg.split())[:240])
+                if code in (401, 402):
+                    # 키·결제·프로젝트 문제 — 영상 탓이 아니므로 건너뜀 목록에 넣지 않고 오늘은 멈춤
+                    log(f'HTTP {code} → 키/프로젝트 확인 필요. 대기열은 그대로 두고 멈춤'); keyfail = True; break
                 if code == 403: forbid = True; break
                 if code == 429:
                     if 'PerDay' in msg or 'per day' in msg.lower(): daily = True; break
@@ -65,6 +69,7 @@ for r in todo:
                 break
             except Exception as e:
                 log(f'ERR {v} {str(e)[:120]}'); busy = True; time.sleep(20)
+        if keyfail: break
         if d is None and code == 429: daily = True
         if d is None and forbid:
             for alt in MODELS[mi + 1:]:
@@ -87,6 +92,7 @@ for r in todo:
                     # 같은 영상을 매일 다시 시도해 한도를 낭비하지 않도록 건너뜀 목록에 넣음
                     mark_done(v); done.add(v); log(f'건너뜀 {v}')
                 break
+    if keyfail: break
     if d is None: continue
     txt = ''.join(p.get('text', '') for c in d.get('candidates', []) for p in c.get('content', {}).get('parts', []))
     if '```' in txt:
