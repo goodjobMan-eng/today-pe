@@ -1,0 +1,10 @@
+{
+ "note": "시트를 고치지 않고 글을 바로잡는다. 영상과 다르게 적힌 것만 넣는다. 예: {\"ids\": {\"pe-00123\": {\"rules_ko\": \"...\"}}}",
+ "ids": {
+  "pe-06230": {
+   "rules_ko": "1) 공을 가진 공격수가 상대(수비수)를 터치하면 터치당한 수비수가 아웃되며, 아웃된 사람은 자기 팀이 공격권을 얻으면 자동으로 경기장에 복귀합니다.2) 공을 가진 사람은 이동할 수 없고 패스만 가능하며 7초 안에 던져야 합니다.3) 페널티 에어리어(직사각형 구역) 안에서 우리 편이 패스된 공을 직접 잡으면 득점합니다.4) 득점 후에는 중앙에서 다시 경기를 시작합니다.",
+   "rules_en": "1) When the attacker holding the ball touches a defender, that defender is out and automatically returns once their team regains possession.2) A player holding the ball cannot run and must pass the ball within 7 seconds.3) A team scores when a player catches a pass directly inside the rectangular penalty area.4) After scoring, play restarts from the center.",
+   "rules_ja": "1) ボールを持った攻撃側の児童が守備の児童にタッチすると、タッチされた守備の児童がアウトとなり、自チームが攻撃権を得ると自動的に復帰します。2) ボールを持った人は移動できずパスのみ可能で、7秒以内に投げなければなりません。3) ペナルティエリア（長方形のエリア）内で味方が直接ボールをキャッチすると得点になります。4) 得点後は中央から再開します。"
+  }
+ }
+}

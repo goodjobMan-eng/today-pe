@@ -126,6 +126,9 @@ async function main() {
     try { cur = raw.startsWith("[") ? JSON.parse(raw) : raw.split(",").map(x => x.trim()).filter(Boolean); } catch (e) { cur = []; }
     o.playModes = JSON.stringify(cur.filter(v => !rm.includes(v)));
   });
+  // imports/text_fix.json: 시트를 고치지 않고 영상과 다르게 적힌 글을 바로잡는다. 예: {"ids": {"pe-00123": {"rules_ko": "..."}}}
+  const textFix = (await readJson(new URL("../imports/text_fix.json", import.meta.url), {})).ids || {};
+  rows.forEach(o => Object.assign(o, textFix[String(o.id).trim()] || {}));
   // 시트가 '-'로 시작하는 영상 ID를 수식으로 읽어 #NAME? 이 되는 경우: youtubeUrl에서 ID를 다시 꺼낸다
   rows.forEach(o => {
     if (/^[A-Za-z0-9_-]{11}$/.test(String(o.videoId || "").trim())) return;
