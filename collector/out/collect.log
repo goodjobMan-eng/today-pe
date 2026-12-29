@@ -46,3 +46,5 @@
 12-29 03:56:30   사유: { "error": { "code": 402, "message": "Your prepayment credits are depleted. Please go to AI Studio at https://aistudio.google.com/projects to manage your project and billing. Adding funds can also move you to a higher tier with higher rate 
 12-29 03:56:30 HTTP 402 → 키/프로젝트 확인 필요. 대기열은 그대로 두고 멈춤
 12-29 03:56:30 끝: 이번에 0개 정리
+12-30 01:29:36 대기열 0개 (이미 처리 10822)
+12-30 01:29:36 끝: 이번에 0개 정리
