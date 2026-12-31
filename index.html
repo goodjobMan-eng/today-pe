@@ -1325,6 +1325,19 @@
       .cls-top .cls-title { flex-basis: 100%; order: -1; }
     }
     @media (prefers-reduced-motion: reduce) { .cls-time.end { animation: none; } }
+    /* ---------- 버튼 후기 · 지난번에 본 수업 묻기 ---------- */
+    .qr-q { margin-bottom: 12px; border: 0; min-width: 0; }
+    .qr-q legend { font-size: 13.5px; font-weight: 700; margin-bottom: 6px; padding: 0; }
+    .qr-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .qr-opts button { min-height: 44px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text-primary); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 999px; cursor: pointer; }
+    .qr-opts button[aria-pressed="true"] { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .qr-note { width: 100%; font-size: 16px; margin-bottom: 10px; }
+    .qr-send { width: 100%; min-height: 46px; border: 0; border-radius: var(--radius-md); background: #0f766e; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .qr-send:disabled { background: var(--border-strong); color: var(--text-secondary); cursor: default; }
+    .qr-long { margin-top: 14px; } .qr-long summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-secondary); padding: 8px 0; }
+    .qr-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0 6px; } .qr-tags span { font-size: 12px; font-weight: 700; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 999px; padding: 2px 9px; }
+    .ask-top { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; } .ask-top img { width: 96px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+    .ask-top h2 { font-size: 15.5px; font-weight: 800; line-height: 1.35; } .ask-top p { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
     /* ---------- 오늘의 체육: 날마다 바뀌는 추천 3개 (필터·검색 없을 때만) ---------- */
     .done-tag { background: #ecfdf5; color: #047857; padding: 2px 7px; border-radius: 4px; font-weight: 700; font-size: 11.5px; }
     .tool-btn.done-btn.on { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
@@ -1502,6 +1515,7 @@
     </div>
 
     <div class="active-filters" id="activeFilters" hidden></div>
+    <section class="today-picks qr-ask" id="askReview" hidden></section>
     <section class="today-picks" id="todayPicks" hidden></section>
     <section class="list-banner" id="listBanner" hidden></section>
 
@@ -1584,6 +1598,8 @@
             <div class="panel-title" id="modalWriteReviewTitle" style="margin-bottom:0;">교사 후기 및 팁 작성</div>
             <span id="modalNoLoginHint" style="font-size:11.5px; color:var(--text-muted);">로그인 없이 바로 등록 · 다국어 자동 번역</span>
           </div>
+          <div id="quickReviewBox"></div>
+          <details id="longReviewBox" class="qr-long"><summary id="longReviewTitle">자세히 쓰기</summary>
           <form id="reviewForm" onsubmit="submitReview(event)">
             <div class="form-row">
               <div>
@@ -1648,6 +1664,7 @@
 
             <button type="submit" class="btn-submit" id="btnSubmitReview">후기 등록 (한·영·일 자동번역)</button>
           </form>
+          </details>
         </div>
       </div>
 
@@ -3644,7 +3661,7 @@
       bestGrade,
       latestCaution: reviewText(revs[revs.length - 1].caution),
       allCautions: revs.map(r => reviewText(r.caution)).filter(Boolean),
-      allUpgrades: revs.map(r => reviewText(r.upgradeTip)).filter(Boolean)
+      allUpgrades: revs.map(r => { const q = splitQuick(getLocalizedReviewText(r.upgradeTip)); return q.tags.length ? q.text : reviewText(r.upgradeTip); }).filter(Boolean)
     };
   }
 
@@ -4161,6 +4178,7 @@
     if (!act) return;
     const c = clsT();
     if (clsActId !== id) { clsActId = id; clsRan = 0; }
+    askSeen(id, true);
     clsAfter(false);
     document.getElementById("clsTitle").textContent = getLocalizedField(act, "title");
     const rules = splitRules(getLocalizedField(act, "rules"));
@@ -4278,8 +4296,8 @@
     closeClassScreen();
     setTimeout(() => {
       if (activeModalId !== id) openDetailModal(id);
-      const f = document.getElementById("reviewForm");
-      if (f) { f.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => document.getElementById("revUpgradeTip").focus({ preventScroll: true }), 400); }
+      const f = document.getElementById("quickReviewBox");
+      if (f) f.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 150);
   }
   function clsSet(sec) { clsStop(); cls.total = cls.left = sec; clsDraw(); }
@@ -4301,6 +4319,8 @@
   function renderModalExtras(act) {
     const x = xui();
     const inPack = packHas(act.id);
+    qrRender("modal", act.id);
+    document.getElementById("longReviewTitle").textContent = qrT().long;
     document.getElementById("modalTools").innerHTML = `
       <button type="button" class="tool-btn cls-open" onclick="openClassScreen('${act.id}')">${clsT().open}</button>
       <button type="button" class="tool-btn done-btn${doneSet.has(act.id) ? " on" : ""}" aria-pressed="${doneSet.has(act.id)}" onclick="toggleDone('${act.id}')">${doneSet.has(act.id) ? doneT().on : doneT().off}</button>
@@ -5322,6 +5342,7 @@
     document.getElementById("resultsCountText").innerHTML = ui.resultsCount(filtered.length);
     updateSavedFilterButton();
     renderActiveFilters(filtered.length);
+    renderAsk(!rawQuery && !showSavedOnly && !showMonthOnly && !showRecentOnly && !sharedList && getActiveFilterList().length === 0);
     renderTodayPicks(!rawQuery && !showSavedOnly && !showMonthOnly && !showRecentOnly && !sharedList && getActiveFilterList().length === 0);
     renderRecentPick();
     renderListBanner();
@@ -5436,6 +5457,7 @@
     const act = activities.find(a => a.id === id);
     if (!act) return;
     if (recentIds[0] !== id) { noteRecent(id); renderRecentPick(); }
+    if (!askState[id] || askDay(askState[id].t || 0) < askDay(Date.now())) askSeen(id);
     if (staticMode && !act._detail) {
       ensureDetail(id).then(() => { if (activeModalId === id) openDetailModal(id); }).catch(() => {});
     }
@@ -5574,17 +5596,19 @@
       : revs.map(r => {
       const tName = getLocalizedReviewText(r.teacher);
       const cText = reviewText(r.caution);
-      const uText = reviewText(r.upgradeTip);
+      const qk = splitQuick(getLocalizedReviewText(r.upgradeTip));
+      const uText = qk.tags.length ? qk.text : reviewText(r.upgradeTip);
       const gText = tTerm("grade", r.grade).replace(/\s*\(.*\)$/, "");
       return `
         <div class="review-card">
           <div class="review-meta">
-            <span>${ui.revMetaLine(escapeHtml(tName), gText, Number(r.fitScore) || "-", Number(r.duration) || "-")} · ★${Number(r.rating) || "-"}</span>
+            <span>${qk.tags.length ? `<strong>${escapeHtml(tName)}</strong> · ${gText}` : `${ui.revMetaLine(escapeHtml(tName), gText, Number(r.fitScore) || "-", Number(r.duration) || "-")} · ★${Number(r.rating) || "-"}`}</span>
             <span>${escapeHtml(r.date)}${isAdminAuthenticated && r.reviewId ? ` <button type="button" class="review-del-btn" onclick="deleteReview('${escapeHtml(r.reviewId)}')">삭제</button>` : ""}${!isAdminAuthenticated && r.reviewId ? ` <button type="button" class="review-report-btn" onclick="reportReview('${escapeHtml(r.reviewId)}', this)">${xui().report}</button>` : ""}</span>
           </div>
+          ${qk.tags.length ? `<div class="qr-tags">${qk.tags.map(x => `<span>${escapeHtml(x)}</span>`).join("")}</div>` : ""}
           ${cText ? `<div style="margin-bottom:4px; color:var(--text-secondary); white-space:pre-line;"><strong style="color:var(--text-primary);">${ui.revCautionLabel}</strong> ${escapeHtml(cText)}</div>` : ""}
           ${uText ? `<div style="color:var(--text-secondary); white-space:pre-line;"><strong style="color:var(--text-primary);">${ui.revTipLabel}</strong> ${escapeHtml(uText)}</div>` : ""}
-          ${!cText && !uText ? `<div style="color:var(--text-muted, #999); font-size:13px;">${({ ko: "작성된 내용 없음", en: "No written comment", ja: "コメントなし" })[currentLang] || "작성된 내용 없음"}</div>` : ""}
+          ${!cText && !uText && !qk.tags.length ? `<div style="color:var(--text-muted, #999); font-size:13px;">${({ ko: "작성된 내용 없음", en: "No written comment", ja: "コメントなし" })[currentLang] || "작성된 내용 없음"}</div>` : ""}
         </div>
       `;
     }).join("") + moreBtn;
@@ -6295,6 +6319,118 @@
         reactPending.delete(pendKey);
         refreshReactViews();
       });
+  }
+
+  // ---------- 버튼 후기: 누르기만 하면 끝(학년은 한 번 고르면 기억). 고른 답은 팁 맨 앞에 [21~25명 · 40분 · 또 할래요] 꼴로 들어가 서버를 바꾸지 않아도 된다 ----------
+  const QR_I18N = {
+    ko: { title: "해 보셨나요? 버튼만 누르면 돼요", n: "몇 명이서 했나요?", m: "얼마나 했나요?", a: "또 하실래요?", g: "몇 학년이었나요?",
+      N: ["10명 이하", "11~20명", "21~25명", "26명 이상"], M: ["10분", "20분", "40분"], A: ["또 할래요", "바꿔서 할래요", "안 할래요"], G: ["1~2학년", "3~4학년", "5~6학년"],
+      note: "한마디 (안 써도 돼요) 예: 공을 2개로 늘리니 나았어요", send: "후기 남기기", long: "자세히 쓰기",
+      ask: "이 수업, 해 보셨나요?", yes: "해 봤어요", later: "아직이요", no: "안 할래요", last: "지난번에 보신 수업이에요", thanks: "고맙습니다! 다른 선생님께 바로 보여요." },
+    en: { title: "Tried it? Just tap", n: "How many students?", m: "How long?", a: "Would you do it again?", g: "Which grade?",
+      N: ["Up to 10 students", "11-20 students", "21-25 students", "26+ students"], M: ["10 min", "20 min", "40 min"], A: ["Would do again", "Again with changes", "Would not repeat"], G: ["Grades 1-2", "Grades 3-4", "Grades 5-6"],
+      note: "Anything to add? (optional)", send: "Post review", long: "Write a longer review",
+      ask: "Did you try this one?", yes: "Yes, I did", later: "Not yet", no: "Skip it", last: "You looked at this last time", thanks: "Thank you! Other teachers can see it now." },
+    ja: { title: "やってみましたか？ ボタンを押すだけ", n: "何人でしましたか？", m: "どのくらいしましたか？", a: "またしたいですか？", g: "何年生でしたか？",
+      N: ["10人以下", "11~20人", "21~25人", "26人以上"], M: ["10分", "20分", "40分"], A: ["またやりたい", "変えてやりたい", "もうやらない"], G: ["低学年", "中学年", "高学年"],
+      note: "ひとこと（なくてもOK）", send: "感想を送る", long: "くわしく書く",
+      ask: "この授業、やってみましたか？", yes: "やりました", later: "まだです", no: "やりません", last: "前回見た授業です", thanks: "ありがとうございます！ほかの先生にすぐ見えます。" }
+  };
+  const QR_GRADES = ["1~2학년", "3~4학년", "5~6학년"], QR_GRADE_KEY = "pe_hub_qr_grade_v1", ASK_KEY = "pe_hub_ask_v1";
+  const qrT = () => QR_I18N[currentLang] || QR_I18N.ko;
+  const qr = {}; // 자리(modal·ask)마다 고른 답
+  function qrGrade() { try { const g = Number(localStorage.getItem(QR_GRADE_KEY)); return localStorage.getItem(QR_GRADE_KEY) !== null && g >= 0 && g < 3 ? g : null; } catch (e) { return null; } }
+  function qrRender(where, id) {
+    const box = document.getElementById(where === "ask" ? "askForm" : "quickReviewBox");
+    if (!box) return;
+    if (!qr[where] || qr[where].id !== id) qr[where] = { id, n: null, m: null, a: null, g: qrGrade(), note: "" };
+    const s = qr[where], t = qrT();
+    const row = (k, opts) => `<fieldset class="qr-q"><legend>${t[k]}</legend><div class="qr-opts">${opts.map((o, i) =>
+      `<button type="button" aria-pressed="${s[k] === i}" data-qr="${where}-${k}-${i}" onclick="qrPick('${where}','${k}',${i})">${o}</button>`).join("")}</div></fieldset>`;
+    const ready = s.n !== null && s.m !== null && s.a !== null && s.g !== null;
+    box.innerHTML = `${where === "modal" ? `<p style="font-size:13px; color:var(--text-secondary); margin-bottom:10px;">${t.title}</p>` : ""}
+      ${row("n", t.N)}${row("m", t.M)}${row("a", t.A)}${row("g", t.G)}
+      <input type="text" class="input-box qr-note" maxlength="300" aria-label="${escapeHtml(t.note)}" placeholder="${escapeHtml(t.note)}" value="${escapeHtml(s.note)}" oninput="qr['${where}'].note = this.value">
+      <button type="button" class="qr-send" ${ready && !s.busy ? "" : "disabled"} onclick="qrSend('${where}')">${s.busy ? UI_I18N[currentLang].submitting : t.send}</button>`;
+  }
+  function qrPick(where, k, i) {
+    const s = qr[where];
+    s[k] = i;
+    if (k === "g") { try { localStorage.setItem(QR_GRADE_KEY, String(i)); } catch (e) {} }
+    qrRender(where, s.id);
+    const b = document.querySelector(`[data-qr="${where}-${k}-${i}"]`);
+    if (b) b.focus({ preventScroll: true });
+  }
+  async function qrSend(where) {
+    const s = qr[where], t = qrT(), act = activities.find(a => a.id === s.id);
+    if (!act || s.busy) return;
+    s.busy = true; qrRender(where, s.id);
+    const note = meaningfulReviewText(s.note) ? s.note.trim() : "";
+    const star = [5, 4, 2][s.a], mins = [10, 20, 40][s.m];
+    try {
+      const res = await apiPost({ action: "addReview", activityId: act.id, deviceId, title: getLocalizedField(act, "title"),
+        review: { teacher: "", grade: QR_GRADES[s.g], fitScore: star, rating: star, duration: mins, sessionType: ["도입·자투리", "반차시", "1차시"][s.m],
+          caution: "", upgradeTip: `[${t.N[s.n]} · ${t.M[s.m]} · ${t.A[s.a]}]${note ? "\n" + note : ""}`, lang: currentLang } });
+      if (!res || !res.ok) throw new Error((res && res.error) || "fail");
+      // 첫 화면에서 남기면 예전 후기를 아직 안 받은 상태라, 받은 뒤에 합쳐지도록 따로 둔다
+      if (staticSocial && !act._revLoaded) (act._pendingRecent = act._pendingRecent || []).push(res.review);
+      else act.reviews.push(rowToReview(res.review));
+      addToSummary(act, res.review);
+      askMark(act.id, "done");
+      if (!doneSet.has(act.id)) toggleDone(act.id);
+      qr[where] = null;
+      if (activeModalId === act.id) openDetailModal(act.id);
+      renderActivities();
+      showToast(t.thanks);
+    } catch (e) {
+      s.busy = false; qrRender(where, s.id);
+      showToast(/하루에/.test(e.message) ? e.message : UI_I18N[currentLang].toastSendFail);
+    }
+  }
+  // 후기 글 맨 앞의 [ … ] 답을 떼어 낸다. 번역에서 괄호 모양이 바뀌어도 알아본다
+  function splitQuick(text) {
+    const m = /^\s*[\[［【](\s*[^\]］】]*\d[^\]］】]*)[\]］】]\s*/.exec(String(text || ""));
+    if (!m) return { tags: [], text: String(text || "") };
+    const tags = m[1].split(/\s*[·・•‧]\s*/).map(x => x.trim()).filter(Boolean);
+    return tags.length === 3 ? { tags, text: String(text).slice(m[0].length) } : { tags: [], text: String(text) };
+  }
+
+  // ---------- 지난번에 본 수업 묻기: 하루 이상 지난 뒤 다시 오면 하나만 묻는다 (이 기기에만 기록) ----------
+  let askState = {}; // { 수업id: { t: 본 날(ms), w: 수업 화면을 열었으면 1, s: "done"|"no", z: 다시 물을 때(ms) } }
+  try { const j = JSON.parse(localStorage.getItem(ASK_KEY) || "{}"); if (j && typeof j === "object" && !Array.isArray(j)) askState = j; } catch (e) {}
+  let askOpen = false, askNow = null;
+  function askSave() {
+    const keep = Object.entries(askState).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 60);
+    askState = Object.fromEntries(keep);
+    try { localStorage.setItem(ASK_KEY, JSON.stringify(askState)); } catch (e) {}
+  }
+  function askSeen(id, used) { const o = askState[id] || (askState[id] = {}); o.t = Date.now(); if (used) o.w = 1; askSave(); }
+  function askMark(id, v) {
+    const o = askState[id] || (askState[id] = { t: Date.now() });
+    if (v === "later") o.z = Date.now() + 7 * 864e5; else o.s = v;
+    askSave(); askOpen = false; askNow = null;
+  }
+  const askDay = ms => Math.floor((ms + 9 * 36e5) / 864e5); // 한국 날짜
+  function askPick() {
+    if (askNow && activities.some(a => a.id === askNow)) return askNow;
+    const now = Date.now(), known = new Set(activities.map(a => a.id));
+    const c = Object.entries(askState).filter(([id, o]) => known.has(id) && !o.s && !(o.z > now) && askDay(o.t || now) < askDay(now) && now - o.t < 21 * 864e5);
+    const rank = ([id, o]) => (doneSet.has(id) ? 4 : 0) + (o.w ? 2 : 0) + (savedSet.has(id) ? 1 : 0);
+    c.sort((a, b) => rank(b) - rank(a) || b[1].t - a[1].t);
+    return askNow = c.length ? c[0][0] : null;
+  }
+  function renderAsk(show) {
+    const el = document.getElementById("askReview");
+    if (!el) return;
+    const id = show ? askPick() : null, act = id && activities.find(a => a.id === id);
+    if (!act) { el.hidden = true; el.innerHTML = ""; return; }
+    const t = qrT();
+    el.hidden = false;
+    el.innerHTML = `<div class="ask-top"><img src="https://i.ytimg.com/vi/${escapeHtml(act.videoId)}/mqdefault.jpg" alt="" onerror="this.style.visibility='hidden'">
+      <div><h2>${escapeHtml(splitTitle(getLocalizedField(act, "title"))[0])}</h2><p>${t.last}. ${t.ask}</p></div></div>
+      ${askOpen ? `<div id="askForm"></div>` : `<div class="qr-opts"><button type="button" onclick="askOpen = true; renderAsk(true)">${t.yes}</button>
+        <button type="button" onclick="askMark('${id}','later'); renderAsk(false)">${t.later}</button><button type="button" onclick="askMark('${id}','no'); renderAsk(false)">${t.no}</button></div>`}`;
+    if (askOpen) qrRender("ask", id);
   }
 
   async function submitReview(ev) {
