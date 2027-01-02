@@ -1224,6 +1224,8 @@
     .cur-btn { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding: 13px 16px; border-radius: var(--radius-md); background: #0f766e; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.35; text-decoration: none; text-align: left; }
     .cur-btn small { display: block; font-size: 13px; font-weight: 500; }
     .cur-btn[hidden] { display: none; }
+    .cur-tag { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border, #e5e7eb); font-size: 13px; line-height: 1.7; }
+    .cur-tag span { display: inline-block; padding: 0 7px; margin: 0 2px 2px 0; border: 1px solid currentColor; border-radius: 4px; font-weight: 600; }
     .saved-tools-note { font-size: 12.5px; color: #92400e; margin-bottom: 8px; line-height: 1.5; }
     .saved-tools-btns { display: flex; gap: 6px; flex-wrap: wrap; }
     .similar-list { display: grid; gap: 6px; }
@@ -1523,7 +1525,7 @@
     <section class="list-banner" id="listBanner" hidden></section>
 
     <div class="saved-tools" id="savedTools" hidden>
-      <a class="cur-btn" id="btnCurriculum" href="/curriculum/"><span>교육과정 만들기<small>저장한 수업으로 시수표, 평가계획, 평가 도구, 준비물까지 한글 파일로</small></span><span aria-hidden="true">→</span></a>
+      <a class="cur-btn" id="btnCurriculum" href="/curriculum/?make=1"><span>교육과정 만들기<small>저장한 수업만으로 시수표, 평가계획, 평가 도구, 준비물까지 한 번에</small></span><span aria-hidden="true">→</span></a>
       <p class="saved-tools-note" id="savedToolsNote"></p>
       <div class="saved-tools-btns">
         <button type="button" class="tool-btn" id="btnSavedText" onclick="copySavedText()"></button>
@@ -4319,6 +4321,19 @@
   });
 
   // ---------- 상세 화면 보조 영역 ----------
+
+  // ---------- 교육과정 태그: 학년군, 묶음, 단계, 성취기준 (/curriculum/tag.js, 상세 화면을 처음 열 때만 불러온다) ----------
+  let curTagLoad = null;
+  function renderCurTag(box, rec) {
+    if (!box || currentLang !== "ko") return;
+    const draw = () => {
+      const t = window.CTAG && window.CTAG.label(rec);
+      if (!t || !box.isConnected || box.querySelector(".cur-tag")) return;
+      box.insertAdjacentHTML("beforeend", `<div class="cur-tag"><strong>교육과정:</strong> ${[t.kind, t.name, t.stage, t.h + "시간"].map(v => `<span>${escapeHtml(v)}</span>`).join(" ")}${t.std.map(s => `<br>${s.b} ${s.c.map(escapeHtml).join(", ")}`).join("")}</div>`);
+    };
+    if (window.CTAG) return draw();
+    (curTagLoad ||= new Promise(ok => { const s = document.createElement("script"); s.src = "/curriculum/tag.js"; s.onload = ok; s.onerror = ok; document.head.appendChild(s); })).then(draw);
+  }
   let drawMode = false;
   function renderModalExtras(act) {
     const x = xui();
@@ -5364,7 +5379,7 @@
         <div style="grid-column:1/-1; background:#fff; padding:48px 20px; text-align:center; border-radius:12px; border:1px solid var(--border);">
           <p style="font-size:15px; font-weight:600; color:var(--text-primary); margin-bottom:6px;">${ui.savedEmptyTitle}</p>
           <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">${ui.savedEmptySub}</p>
-          <button class="btn-reset" style="height:36px;" onclick="toggleSavedOnly()">${ui.savedShowAll}</button>${currentLang === "ko" ? `<p style="font-size:13px; margin-top:14px;"><a href="/curriculum/" style="color:#0f766e; font-weight:700;">저장한 수업으로 교육과정 만들기 →</a></p>` : ""}
+          <button class="btn-reset" style="height:36px;" onclick="toggleSavedOnly()">${ui.savedShowAll}</button>${currentLang === "ko" ? `<p style="font-size:13px; margin-top:14px;"><a href="/curriculum/" style="color:#0f766e; font-weight:700;">추천 수업으로 교육과정 만들기 →</a></p>` : ""}
         </div>
       `;
       return;
@@ -5520,6 +5535,7 @@
       <div><strong>${ui.metaPlace} / ${ui.metaSize}:</strong> ${placeStr} / ${sizeStr}</div>
       <div><strong>${ui.metaGrade}:</strong> ${gradeStr}</div>
     `;
+    renderCurTag(document.getElementById("modalMetaInfo"), { ...act, curriculum2022: act.curriculumArea, title_ko: (act.i18n && act.i18n.ko && act.i18n.ko.title) || act.title, gradeGroup: act.gradeGroup.join(",") });
 
     document.getElementById("modalRules").textContent = locRules;
     document.getElementById("modalVariantsTitle").textContent = ui.variantsTitle;
