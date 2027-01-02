@@ -1224,6 +1224,11 @@
     .cur-btn { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding: 13px 16px; border-radius: var(--radius-md); background: #0f766e; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.35; text-decoration: none; text-align: left; }
     .cur-btn small { display: block; font-size: 13px; font-weight: 500; }
     .cur-btn[hidden] { display: none; }
+    .week-card { display: block; margin-bottom: 14px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: inherit; text-decoration: none; }
+    .week-card[hidden] { display: none; }
+    .week-card b { display: block; font-size: 17px; }
+    .week-card span { display: block; margin-top: 6px; font-size: 15px; line-height: 1.45; }
+    .week-card small { display: block; font-size: 13px; }
     .cur-tag { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border, #e5e7eb); font-size: 13px; line-height: 1.7; }
     .cur-tag span { display: inline-block; padding: 0 7px; margin: 0 2px 2px 0; border: 1px solid currentColor; border-radius: 4px; font-weight: 600; }
     .saved-tools-note { font-size: 12.5px; color: #92400e; margin-bottom: 8px; line-height: 1.5; }
@@ -1520,6 +1525,7 @@
     </div>
 
     <div class="active-filters" id="activeFilters" hidden></div>
+    <a class="week-card" id="weekCard" href="/curriculum/?wk=1" hidden></a>
     <section class="today-picks qr-ask" id="askReview" hidden></section>
     <section class="today-picks" id="todayPicks" hidden></section>
     <section class="list-banner" id="listBanner" hidden></section>
@@ -6172,7 +6178,24 @@
     }
   }
 
+  // 교육과정 만들기에서 적어 둔 이번 주 수업. 이 기기에만 있다
+  function renderWeekCard() {
+    const el = document.getElementById("weekCard");
+    let w = null, o = null;
+    try { o = JSON.parse(localStorage.getItem("pe_week_v1") || "null"); } catch (e) {}
+    const now = new Date().setHours(0, 0, 0, 0);
+    if (o && Array.isArray(o.W)) w = o.W.find(x => x[1] >= now);
+    el.hidden = !w || currentLang !== "ko";
+    if (el.hidden) return;
+    const d = t => { const x = new Date(t); return (x.getMonth() + 1) + "월 " + x.getDate() + "일"; };
+    const add = (tag, text, to) => { const n = document.createElement(tag); n.textContent = text; (to || el).append(n); return n; };
+    el.textContent = "";
+    add("b", (w[0] - 864e5 * 3 > now ? "다음 수업 주 (" + d(w[0]) + "부터)" : "이번 주 수업") + ", " + o.g + "학년 " + w[2]);
+    w[3].forEach(x => { const s = add("span", (x[4] ? "✓ " : "") + x[0] + " " + x[2] + "시간"); if (x[3]) add("small", "준비물 " + x[3], s); });
+    add("small", "진도 적기, 수업 바꾸기 →").style.marginTop = "8px";
+  }
   function updateSavedFilterButton() {
+    renderWeekCard();
     const btn = document.getElementById("btnSavedFilter");
     if (!btn) return;
     btn.textContent = UI_I18N[currentLang].savedFilterBtn(savedSet.size);
